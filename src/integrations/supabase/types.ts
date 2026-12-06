@@ -16,52 +16,530 @@ export type Database = {
     Tables: {
       business_profiles: {
         Row: {
+          allow_direct_contact: boolean
+          approved_at: string | null
+          approved_by: string | null
+          avg_campaign_budget_max: number | null
+          avg_campaign_budget_min: number | null
           billing_address: Json | null
+          can_direct_publish: boolean
+          city: string | null
+          collaboration_types: string[]
           company_name: string
           company_size: string | null
+          country: string | null
+          cover_image_url: string | null
           created_at: string | null
           description: string | null
+          disclose_avg_budget: boolean
+          follower_count: number
           id: string
           industry: string[] | null
+          location: string | null
           logo_url: string | null
           payment_methods: Json | null
+          preferred_audience_locations: string[]
+          preferred_categories: string[]
+          preferred_follower_ranges: string[]
+          preferred_platforms: string[]
+          products_services: string[]
+          publication_status: string
+          rejection_reason: string | null
           social_links: Json | null
+          social_presence: Json
+          state: string | null
           updated_at: string | null
+          verification_status: string
           website: string | null
         }
         ComputedFields: never
         Insert: {
+          allow_direct_contact?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          avg_campaign_budget_max?: number | null
+          avg_campaign_budget_min?: number | null
           billing_address?: Json | null
+          can_direct_publish?: boolean
+          city?: string | null
+          collaboration_types?: string[]
           company_name: string
           company_size?: string | null
+          country?: string | null
+          cover_image_url?: string | null
           created_at?: string | null
           description?: string | null
+          disclose_avg_budget?: boolean
+          follower_count?: number
           id: string
           industry?: string[] | null
+          location?: string | null
           logo_url?: string | null
           payment_methods?: Json | null
+          preferred_audience_locations?: string[]
+          preferred_categories?: string[]
+          preferred_follower_ranges?: string[]
+          preferred_platforms?: string[]
+          products_services?: string[]
+          publication_status?: string
+          rejection_reason?: string | null
           social_links?: Json | null
+          social_presence?: Json
+          state?: string | null
           updated_at?: string | null
+          verification_status?: string
           website?: string | null
         }
         Update: {
+          allow_direct_contact?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          avg_campaign_budget_max?: number | null
+          avg_campaign_budget_min?: number | null
           billing_address?: Json | null
+          can_direct_publish?: boolean
+          city?: string | null
+          collaboration_types?: string[]
           company_name?: string
           company_size?: string | null
+          country?: string | null
+          cover_image_url?: string | null
           created_at?: string | null
           description?: string | null
+          disclose_avg_budget?: boolean
+          follower_count?: number
           id?: string
           industry?: string[] | null
+          location?: string | null
           logo_url?: string | null
           payment_methods?: Json | null
+          preferred_audience_locations?: string[]
+          preferred_categories?: string[]
+          preferred_follower_ranges?: string[]
+          preferred_platforms?: string[]
+          products_services?: string[]
+          publication_status?: string
+          rejection_reason?: string | null
           social_links?: Json | null
+          social_presence?: Json
+          state?: string | null
           updated_at?: string | null
+          verification_status?: string
           website?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "business_profiles_id_fkey"
             columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_applications: {
+        Row: {
+          additional_message: string | null
+          application_status: string
+          applied_at: string
+          campaign_id: string
+          confirmed_terms: boolean
+          decision_note: string | null
+          id: string
+          influencer_user_id: string
+          introduction: string
+          portfolio_urls: string[]
+          proposed_fee: number | null
+          selected_platform: string | null
+          social_account_id: string | null
+          social_handle: string | null
+          suitability_note: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_message?: string | null
+          application_status?: string
+          applied_at?: string
+          campaign_id: string
+          confirmed_terms?: boolean
+          decision_note?: string | null
+          id?: string
+          influencer_user_id: string
+          introduction: string
+          portfolio_urls?: string[]
+          proposed_fee?: number | null
+          selected_platform?: string | null
+          social_account_id?: string | null
+          social_handle?: string | null
+          suitability_note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          additional_message?: string | null
+          application_status?: string
+          applied_at?: string
+          campaign_id?: string
+          confirmed_terms?: boolean
+          decision_note?: string | null
+          id?: string
+          influencer_user_id?: string
+          introduction?: string
+          portfolio_urls?: string[]
+          proposed_fee?: number | null
+          selected_platform?: string | null
+          social_account_id?: string | null
+          social_handle?: string | null
+          suitability_note?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_applications_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_applications_influencer_user_id_fkey"
+            columns: ["influencer_user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_applications_social_account_id_fkey"
+            columns: ["social_account_id"]
+            isOneToOne: false
+            referencedRelation: "social_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_collaborations: {
+        Row: {
+          agreed_amount: number
+          application_id: string
+          business_user_id: string
+          campaign_id: string
+          collaboration_status: string
+          completed_deliverables_count: number
+          created_at: string
+          deliverables: Json
+          id: string
+          influencer_user_id: string
+          metrics: Json
+          payment_status: string
+          total_deliverables_count: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agreed_amount?: number
+          application_id: string
+          business_user_id: string
+          campaign_id: string
+          collaboration_status?: string
+          completed_deliverables_count?: number
+          created_at?: string
+          deliverables?: Json
+          id?: string
+          influencer_user_id: string
+          metrics?: Json
+          payment_status?: string
+          total_deliverables_count?: number
+          updated_at?: string
+        }
+        Update: {
+          agreed_amount?: number
+          application_id?: string
+          business_user_id?: string
+          campaign_id?: string
+          collaboration_status?: string
+          completed_deliverables_count?: number
+          created_at?: string
+          deliverables?: Json
+          id?: string
+          influencer_user_id?: string
+          metrics?: Json
+          payment_status?: string
+          total_deliverables_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_collaborations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "campaign_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_collaborations_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_reports: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reporter_user_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reporter_user_id: string
+          status?: string
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reporter_user_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_reports_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaigns: {
+        Row: {
+          accepted_count: number
+          allow_all_eligible: boolean
+          allow_fee_negotiation: boolean
+          applicant_count: number
+          application_deadline: string
+          application_start: string | null
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
+          brand_expectations: string | null
+          brand_id: string
+          budget_max: number
+          budget_min: number
+          business_user_id: string
+          campaign_code: string
+          campaign_end: string | null
+          campaign_start: string | null
+          campaign_status: string
+          campaign_type: string
+          category: string
+          city: string | null
+          compensation_type: string
+          content_guidelines: string | null
+          content_submission_deadline: string | null
+          cover_image_url: string | null
+          created_at: string
+          creator_requirements: Json
+          deliverables: Json
+          description: string
+          enable_affiliate_tracking: boolean
+          enable_auto_recommendations: boolean
+          id: string
+          instructions: string | null
+          is_featured: boolean
+          is_pan_india: boolean
+          is_remote: boolean
+          location: string | null
+          objective: string | null
+          payment_terms: string | null
+          platforms: string[]
+          product_service_details: string | null
+          publishing_deadline: string | null
+          rejection_reason: string | null
+          required_influencer_count: number
+          shortlisted_count: number
+          show_applicant_count: boolean
+          state: string | null
+          target_audience: string | null
+          terms_and_conditions: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_count?: number
+          allow_all_eligible?: boolean
+          allow_fee_negotiation?: boolean
+          applicant_count?: number
+          application_deadline: string
+          application_start?: string | null
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          brand_expectations?: string | null
+          brand_id: string
+          budget_max?: number
+          budget_min?: number
+          business_user_id: string
+          campaign_code?: string
+          campaign_end?: string | null
+          campaign_start?: string | null
+          campaign_status?: string
+          campaign_type: string
+          category: string
+          city?: string | null
+          compensation_type?: string
+          content_guidelines?: string | null
+          content_submission_deadline?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          creator_requirements?: Json
+          deliverables?: Json
+          description: string
+          enable_affiliate_tracking?: boolean
+          enable_auto_recommendations?: boolean
+          id?: string
+          instructions?: string | null
+          is_featured?: boolean
+          is_pan_india?: boolean
+          is_remote?: boolean
+          location?: string | null
+          objective?: string | null
+          payment_terms?: string | null
+          platforms?: string[]
+          product_service_details?: string | null
+          publishing_deadline?: string | null
+          rejection_reason?: string | null
+          required_influencer_count?: number
+          shortlisted_count?: number
+          show_applicant_count?: boolean
+          state?: string | null
+          target_audience?: string | null
+          terms_and_conditions?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_count?: number
+          allow_all_eligible?: boolean
+          allow_fee_negotiation?: boolean
+          applicant_count?: number
+          application_deadline?: string
+          application_start?: string | null
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          brand_expectations?: string | null
+          brand_id?: string
+          budget_max?: number
+          budget_min?: number
+          business_user_id?: string
+          campaign_code?: string
+          campaign_end?: string | null
+          campaign_start?: string | null
+          campaign_status?: string
+          campaign_type?: string
+          category?: string
+          city?: string | null
+          compensation_type?: string
+          content_guidelines?: string | null
+          content_submission_deadline?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          creator_requirements?: Json
+          deliverables?: Json
+          description?: string
+          enable_affiliate_tracking?: boolean
+          enable_auto_recommendations?: boolean
+          id?: string
+          instructions?: string | null
+          is_featured?: boolean
+          is_pan_india?: boolean
+          is_remote?: boolean
+          location?: string | null
+          objective?: string | null
+          payment_terms?: string | null
+          platforms?: string[]
+          product_service_details?: string | null
+          publishing_deadline?: string | null
+          rejection_reason?: string | null
+          required_influencer_count?: number
+          shortlisted_count?: number
+          show_applicant_count?: boolean
+          state?: string | null
+          target_audience?: string | null
+          terms_and_conditions?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaigns_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "business_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaigns_business_user_id_fkey"
+            columns: ["business_user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_subscriptions: {
+        Row: {
+          created_at: string
+          end_date: string | null
+          entitlements: Json
+          id: string
+          influencer_user_id: string
+          plan: string
+          start_date: string
+          subscription_status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_date?: string | null
+          entitlements?: Json
+          id?: string
+          influencer_user_id: string
+          plan?: string
+          start_date?: string
+          subscription_status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string | null
+          entitlements?: Json
+          id?: string
+          influencer_user_id?: string
+          plan?: string
+          start_date?: string
+          subscription_status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_subscriptions_influencer_user_id_fkey"
+            columns: ["influencer_user_id"]
             isOneToOne: true
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
@@ -592,6 +1070,8 @@ export type Database = {
           id: string
           is_read: boolean | null
           message: string
+          related_application_id: string | null
+          related_campaign_id: string | null
           related_id: string | null
           title: string
           type: string
@@ -603,6 +1083,8 @@ export type Database = {
           id?: string
           is_read?: boolean | null
           message: string
+          related_application_id?: string | null
+          related_campaign_id?: string | null
           related_id?: string | null
           title: string
           type: string
@@ -613,6 +1095,8 @@ export type Database = {
           id?: string
           is_read?: boolean | null
           message?: string
+          related_application_id?: string | null
+          related_campaign_id?: string | null
           related_id?: string | null
           title?: string
           type?: string
@@ -1127,6 +1611,72 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_brands: {
+        Row: {
+          brand_id: string
+          created_at: string
+          id: string
+          influencer_user_id: string
+          is_following: boolean
+          is_saved: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          brand_id: string
+          created_at?: string
+          id?: string
+          influencer_user_id: string
+          is_following?: boolean
+          is_saved?: boolean
+        }
+        Update: {
+          brand_id?: string
+          created_at?: string
+          id?: string
+          influencer_user_id?: string
+          is_following?: boolean
+          is_saved?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_brands_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "business_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_campaigns: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          id: string
+          influencer_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          id?: string
+          influencer_user_id: string
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          id?: string
+          influencer_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_campaigns_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
             referencedColumns: ["id"]
           },
         ]
@@ -1651,6 +2201,10 @@ export type Database = {
       current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
+      }
+      get_creator_entitlements: {
+        Args: { _user_id: string }
+        Returns: Json
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       process_wallet_transaction: {

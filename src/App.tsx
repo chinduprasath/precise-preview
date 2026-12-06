@@ -59,6 +59,16 @@ import ContactPage from "./pages/contact";
 import PricingPage from "./pages/pricing";
 import AdminReportsPage from "./pages/admin/reports/AdminReportsPage";
 import WishlistPage from "./pages/wishlist";
+import BrandMarketplacePage from "./pages/marketplace/brands";
+import CampaignMarketplacePage from "./pages/marketplace/campaigns";
+import BrandDetailPage from "./pages/discover/brand-detail";
+import CampaignDetailPage from "./pages/discover/campaign-detail";
+import BusinessCampaignsPage from "./pages/business/campaigns";
+import CreateEditCampaignPage from "./pages/business/campaigns/create";
+import BusinessCampaignDetailPage from "./pages/business/campaigns/detail";
+import CampaignApplicationsPage from "./pages/business/campaigns/applications";
+import AdminMarketplaceApprovalsPage from "./pages/dashboard/admin/marketplace-approvals";
+import InfluencerAnalyticsPage from "./pages/analytics/influencer";
 
 function App() {
   const queryClient = new QueryClient({
@@ -101,6 +111,16 @@ function App() {
                 <Route path="/influencers/:id" element={<InfluencerDetailPage />} />
                 <Route path="/business-users" element={<BusinessUsersDirectoryPage />} />
                 <Route path="/business-users/:id" element={<BusinessUsersDirectoryPage />} />
+                <Route path="/brand-marketplace" element={<BrandMarketplacePage />} />
+                <Route path="/campaign-marketplace" element={<CampaignMarketplacePage />} />
+                <Route path="/discover" element={<Navigate to="/campaign-marketplace" replace />} />
+                <Route path="/discover/brands/:id" element={<BrandDetailPage />} />
+                <Route path="/discover/campaigns/:id" element={<CampaignDetailPage />} />
+                <Route path="/business/campaigns" element={<BusinessCampaignsPage />} />
+                <Route path="/business/campaigns/new" element={<CreateEditCampaignPage />} />
+                <Route path="/business/campaigns/:id" element={<BusinessCampaignDetailPage />} />
+                <Route path="/business/campaigns/:id/edit" element={<CreateEditCampaignPage />} />
+                <Route path="/business/campaigns/:id/applications" element={<CampaignApplicationsPage />} />
                 <Route path="/chats" element={<ChatsPage />} />
                 <Route path="/reach" element={<ReachPage />} />
                 <Route path="/services" element={<ServicesPage />} />
@@ -108,6 +128,7 @@ function App() {
                 <Route path="/business/orders" element={<BusinessOrdersPage />} />
                 <Route path="/buisness/orders" element={<Navigate to="/business/orders" replace />} />
                 <Route path="/influencer/orders" element={<InfluencerOrdersPage />} />
+                <Route path="/influencer/analytics" element={<InfluencerAnalyticsPage />} />
                 <Route path="/orders/place" element={<PlaceOrderPage />} />
                 <Route path="/orders/:id" element={<OrderDetailPage />} />
                 <Route path="/requests" element={<RequestsPage />} />
@@ -128,6 +149,7 @@ function App() {
                 <Route path="/dashboard/admin/team" element={<TeamManagementPage />} />
                 <Route path="/dashboard/admin/settings" element={<SiteSettingsPage />} />
                 <Route path="/dashboard/admin/business-users" element={<BusinessUsersPage />} />
+                <Route path="/dashboard/admin/marketplace-approvals" element={<AdminMarketplaceApprovalsPage />} />
                 <Route path="/dashboard/admin/influencers" element={<InfluencersManagementPage />} />
                 <Route path="/dashboard/admin/marketing" element={<MarketingDashboard />} />
                 <Route path="/dashboard/admin/wallet-settings" element={<AdminWalletSettingsPage />} />

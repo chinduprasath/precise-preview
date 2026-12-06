@@ -105,20 +105,25 @@ const CITY_COORDINATES: Record<string, [number, number]> = {
 
 type MapLayerType = 'street' | 'satellite' | 'canvas';
 
-const MAP_LAYERS: Record<MapLayerType, { name: string; label: string; url: string; attribution: string; maxZoom: number }> = {
+const MAP_LAYERS: Record<
+  MapLayerType,
+  { name: string; label: string; url: string; attribution: string; maxZoom: number; subdomains?: string[] }
+> = {
   street: {
     name: 'Street View',
-    label: 'Clean Streets',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, TomTom',
-    maxZoom: 19,
+    label: 'Google Streets',
+    url: 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+    attribution: '&copy; Google Maps',
+    maxZoom: 20,
+    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
   },
   satellite: {
     name: 'Satellite',
-    label: 'Aerial View',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri &mdash; DigitalGlobe, GeoEye, Earthstar',
-    maxZoom: 19,
+    label: 'Hybrid Aerial',
+    url: 'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+    attribution: '&copy; Google Maps',
+    maxZoom: 20,
+    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
   },
   canvas: {
     name: 'Light Canvas',
@@ -298,6 +303,7 @@ export default function InfluencersMapView({
     tileLayerRef.current = L.tileLayer(initialConfig.url, {
       attribution: initialConfig.attribution,
       maxZoom: initialConfig.maxZoom,
+      ...(initialConfig.subdomains ? { subdomains: initialConfig.subdomains } : {}),
     }).addTo(map);
 
     mapInstanceRef.current = map;
@@ -327,6 +333,7 @@ export default function InfluencersMapView({
     tileLayerRef.current = L.tileLayer(config.url, {
       attribution: config.attribution,
       maxZoom: config.maxZoom,
+      ...(config.subdomains ? { subdomains: config.subdomains } : {}),
     }).addTo(map);
   }, [currentLayer]);
 
@@ -392,143 +399,55 @@ export default function InfluencersMapView({
     window.open(`/influencers/${influencerId}`, '_blank', 'noopener,noreferrer');
   };
 
-  // Render Influencer Markers with Custom Hover Tooltips
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-
-    // Clear old markers
-    Object.values(markersRef.current).forEach((m) => m.remove());
-    markersRef.current = {};
-
-    filteredInfluencers.forEach((inf, idx) => {
-      const coords = getInfluencerCoords(inf, idx);
-      const isSelected = activeInfluencer?.id === inf.id || sideProfileInfluencer?.id === inf.id;
-      const avatarUrl = inf.image_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200';
-      const handleName = inf.username || `@${inf.name.toLowerCase().replace(/\s+/g, '_')}`;
-      const locationText = inf.city?.name 
-        ? `${inf.city.name}${inf.state?.name ? `, ${inf.state.name}` : ''}`
-        : (inf.state?.name || 'India');
-
-      const customIcon = L.divIcon({
-        className: `influencer-pin-marker ${isSelected ? 'pin-active' : ''}`,
-        html: `
-          <div class="group relative cursor-pointer transition-transform duration-200 hover:scale-110">
-            <!-- Pin Body -->
-            <div class="w-11 h-11 rounded-full p-0.5 shadow-lg border-2 ${
-              isSelected ? 'border-primary ring-4 ring-primary/30' : 'border-white bg-card'
-            } overflow-hidden bg-background">
-              <img src="${avatarUrl}" alt="${inf.name}" class="w-full h-full rounded-full object-cover" />
-            </div>
-            
-            <!-- Pin Pointer Tail -->
-            <div class="w-2.5 h-2.5 transform rotate-45 mx-auto -mt-1 shadow-xs ${
-              isSelected ? 'bg-primary' : 'bg-gray-800'
-            }"></div>
-
-            ${inf.is_verified ? `
-              <div class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] shadow-sm">
-                ✓
-              </div>
-            ` : ''}
-          </div>
-        `,
-        iconSize: [44, 52],
-        iconAnchor: [22, 50],
-      });
-
-      // Rich hover popup HTML containing Influencer Name and Social Media Followers & Counts
-      const tooltipContent = `
-        <div class="bg-card text-card-foreground p-3.5 rounded-xl shadow-2xl border border-border w-68 text-left pointer-events-auto">
-          <div class="flex items-center gap-3 mb-2.5 pb-2 border-b border-border/70">
-            <div class="relative w-11 h-11 shrink-0 rounded-full overflow-hidden border border-border">
-              <img src="${avatarUrl}" class="w-full h-full object-cover" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <h4 class="font-bold text-sm text-foreground truncate leading-tight">${inf.name}</h4>
-              <p class="text-xs text-primary font-medium truncate">${handleName}</p>
-              <p class="text-[11px] text-muted-foreground truncate flex items-center gap-1 mt-0.5">
-                <span>📍</span> ${locationText}
-              </p>
-            </div>
-          </div>
-
-          <!-- Social Media Icons & Follower Counts -->
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-pink-500/10 border border-pink-500/20 text-pink-600 dark:text-pink-400 font-semibold">
-              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24">
-                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-              </svg>
-              <span>${formatNumber(inf.followers_instagram)}</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold">
-              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24">
-                <path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/>
-              </svg>
-              <span>${formatNumber(inf.followers_facebook)}</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 font-semibold">
-              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24">
-                <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
-              </svg>
-              <span>${formatNumber(inf.followers_youtube)}</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-600 dark:text-sky-400 font-semibold">
-              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24">
-                <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/>
-              </svg>
-              <span>${formatNumber(inf.followers_twitter)}</span>
-            </div>
-          </div>
-          
-          <div class="mt-3 pt-2.5 border-t border-border flex items-center justify-between text-xs">
-            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Available
-            </span>
-            <a 
-              href="/influencers/${inf.id}" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
-            >
-              View Profile ↗
-            </a>
-          </div>
-        </div>
-      `;
-
-      const marker = L.marker(coords, { icon: customIcon });
-
-      marker.bindTooltip(tooltipContent, {
-        direction: 'top',
-        className: 'influencer-map-tooltip',
-        offset: [0, -42],
-        opacity: 1,
-        interactive: true,
-      });
-
-      marker.on('click', () => {
-        setActiveInfluencer(inf);
-        onSelectInfluencer(inf);
-        map.panTo(coords, { animate: true, duration: 0.6 });
-      });
-
-      marker.addTo(map);
-      markersRef.current[inf.id] = marker;
+  // Consistent coordinate map keyed by influencer ID (ensures pin & audience circle always align)
+  const coordsById = useMemo(() => {
+    const map: Record<string, [number, number]> = {};
+    influencers.forEach((inf, idx) => {
+      map[inf.id] = getInfluencerCoords(inf, idx);
     });
-  }, [filteredInfluencers, activeInfluencer, onSelectInfluencer]);
+    return map;
+  }, [influencers]);
 
-  // Highlight Audience Location Circle Area on the Map (Item 5)
+  const buildPinIcon = (inf: Influencer, isSelected: boolean) => {
+    const avatarUrl =
+      inf.image_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200';
+    return L.divIcon({
+      className: `influencer-pin-marker ${isSelected ? 'pin-active' : ''}`,
+      html: `
+        <div style="position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;transition:transform 0.2s ease;${
+          isSelected ? 'transform:scale(1.14);' : ''
+        }">
+          <div style="width:44px;height:44px;border-radius:9999px;padding:2px;background:#ffffff;border:3px solid ${
+            isSelected ? '#4f46e5' : '#ffffff'
+          };box-shadow:${
+            isSelected
+              ? '0 0 0 5px rgba(79,70,229,0.28), 0 8px 18px rgba(15,23,42,0.32)'
+              : '0 4px 12px rgba(15,23,42,0.28)'
+          };overflow:hidden;">
+            <img src="${avatarUrl}" alt="${inf.name}" style="width:100%;height:100%;border-radius:9999px;object-fit:cover;display:block;" />
+          </div>
+          <div style="width:10px;height:10px;transform:rotate(45deg);margin-top:-5px;background:${
+            isSelected ? '#4f46e5' : '#1f2937'
+          };box-shadow:0 2px 4px rgba(0,0,0,0.25);"></div>
+          ${
+            inf.is_verified
+              ? `<div style="position:absolute;top:-2px;right:-2px;width:16px;height:16px;border-radius:9999px;background:#3b82f6;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:1.5px solid #ffffff;">✓</div>`
+              : ''
+          }
+        </div>
+      `,
+      iconSize: [44, 52],
+      iconAnchor: [22, 50],
+      tooltipAnchor: [0, -46],
+    });
+  };
+
+  // Highlight Audience Location Circle Area on the Map (centered on exact pin coordinates)
   const highlightAudienceArea = (inf: Influencer) => {
     const map = mapInstanceRef.current;
     if (!map) return;
 
-    // Get influencer coordinates
-    const infIndex = influencers.findIndex(i => i.id === inf.id);
-    const coords = getInfluencerCoords(inf, infIndex >= 0 ? infIndex : 0);
+    const coords = coordsById[inf.id] || getInfluencerCoords(inf, 0);
 
     // Remove any existing audience circle
     if (audienceCircleRef.current) {
@@ -536,7 +455,9 @@ export default function InfluencersMapView({
       audienceCircleRef.current = null;
     }
 
-    const locationName = inf.city?.name || inf.state?.name || 'Primary Region';
+    const locationName = inf.city?.name
+      ? `${inf.city.name}${inf.state?.name ? `, ${inf.state.name}` : ''}`
+      : inf.state?.name || 'Primary Region';
 
     // Draw radius circle highlighting the influencer's core audience zone (~16km radius)
     const circle = L.circle(coords, {
@@ -545,21 +466,26 @@ export default function InfluencersMapView({
       weight: 2.5,
       dashArray: '6, 8',
       fillColor: '#3b82f6',
-      fillOpacity: 0.22,
+      fillOpacity: 0.2,
     }).addTo(map);
 
     circle.bindTooltip(
-      `<div class="text-xs font-semibold px-2.5 py-1 bg-blue-600 text-white rounded-md shadow-lg border border-blue-400">
+      `<div style="font-size:11px;font-weight:600;padding:5px 10px;background:#2563eb;color:#ffffff;border-radius:8px;box-shadow:0 6px 16px rgba(37,99,235,0.35);border:1px solid #60a5fa;white-space:nowrap;">
          📍 ${inf.name}'s Audience Area (~16 km radius • ${locationName})
        </div>`,
-      { permanent: true, direction: 'top', className: 'audience-circle-tooltip', offset: [0, -10] }
+      { permanent: true, direction: 'top', className: 'audience-circle-tooltip', offset: [0, -14] }
     );
 
     audienceCircleRef.current = circle;
     setHighlightedAudienceId(inf.id);
 
-    // Smoothly fit bounds to circle so the user sees the complete circle without being over-zoomed
-    map.fitBounds(circle.getBounds(), { padding: [50, 50], maxZoom: 13 });
+    // Fit circle comfortably with extra bottom padding so the selected bottom card never covers the pin/circle
+    map.fitBounds(circle.getBounds(), {
+      paddingTopLeft: [60, 70],
+      paddingBottomRight: [60, 170],
+      maxZoom: 12,
+      animate: true,
+    });
   };
 
   const removeAudienceHighlight = () => {
@@ -569,6 +495,112 @@ export default function InfluencersMapView({
     }
     setHighlightedAudienceId(null);
   };
+
+  // Render Influencer Markers (only rebuild when filtered list changes — prevents flicker & broken hover!)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    // Clear old markers
+    Object.values(markersRef.current).forEach((m) => m.remove());
+    markersRef.current = {};
+
+    filteredInfluencers.forEach((inf, idx) => {
+      const coords = coordsById[inf.id] || getInfluencerCoords(inf, idx);
+      const isSelected = activeInfluencer?.id === inf.id || sideProfileInfluencer?.id === inf.id;
+      const avatarUrl = inf.image_url || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200';
+      const handleName = inf.username || `@${inf.name.toLowerCase().replace(/\s+/g, '_')}`;
+      const locationText = inf.city?.name
+        ? `${inf.city.name}${inf.state?.name ? `, ${inf.state.name}` : ''}`
+        : inf.state?.name || 'India';
+
+      // Crisp fixed-width hover card so text never clips or overflows
+      const tooltipContent = `
+        <div style="width:280px;background:#ffffff;color:#0f172a;padding:14px;border-radius:14px;box-shadow:0 16px 36px rgba(15,23,42,0.22);border:1px solid #e2e8f0;text-align:left;white-space:normal;font-family:Inter,system-ui,sans-serif;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;">
+            <img src="${avatarUrl}" alt="${inf.name}" style="width:44px;height:44px;border-radius:9999px;object-fit:cover;border:1px solid #e2e8f0;flex-shrink:0;" />
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;font-size:13.5px;color:#0f172a;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${inf.name}</div>
+              <div style="font-size:11.5px;color:#4f46e5;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${handleName}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📍 ${locationText}</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:11.5px;">
+            <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(236,72,153,0.10);border:1px solid rgba(236,72,153,0.22);color:#db2777;font-weight:600;">
+              <span>IG</span>
+              <span style="margin-left:auto;">${formatNumber(inf.followers_instagram)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(59,130,246,0.10);border:1px solid rgba(59,130,246,0.22);color:#2563eb;font-weight:600;">
+              <span>FB</span>
+              <span style="margin-left:auto;">${formatNumber(inf.followers_facebook)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(239,68,68,0.10);border:1px solid rgba(239,68,68,0.22);color:#dc2626;font-weight:600;">
+              <span>YT</span>
+              <span style="margin-left:auto;">${formatNumber(inf.followers_youtube)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(14,165,233,0.10);border:1px solid rgba(14,165,233,0.22);color:#0284c7;font-weight:600;">
+              <span>TW</span>
+              <span style="margin-left:auto;">${formatNumber(inf.followers_twitter)}</span>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;font-size:11px;">
+            <span style="display:inline-flex;align-items:center;gap:5px;font-weight:600;color:#059669;">
+              <span style="width:6px;height:6px;border-radius:9999px;background:#10b981;display:inline-block;"></span>
+              Available
+            </span>
+            <span style="font-weight:600;color:#4f46e5;">Click pin for audience zone →</span>
+          </div>
+        </div>
+      `;
+
+      const marker = L.marker(coords, {
+        icon: buildPinIcon(inf, isSelected),
+        zIndexOffset: isSelected ? 600 : 100,
+      });
+
+      marker.bindTooltip(tooltipContent, {
+        direction: 'top',
+        className: 'influencer-map-tooltip',
+        offset: [0, -48],
+        opacity: 1,
+        sticky: false,
+      });
+
+      marker.on('mouseover', () => {
+        Object.values(markersRef.current).forEach((m) => {
+          if (m !== marker) m.closeTooltip();
+        });
+        marker.openTooltip();
+      });
+
+      marker.on('mouseout', () => {
+        marker.closeTooltip();
+      });
+
+      marker.on('click', () => {
+        marker.closeTooltip();
+        setActiveInfluencer(inf);
+        onSelectInfluencer(inf);
+        highlightAudienceArea(inf);
+      });
+
+      marker.addTo(map);
+      markersRef.current[inf.id] = marker;
+    });
+  }, [filteredInfluencers, coordsById]);
+
+  // Update active marker pin icon in-place without tearing down markers or breaking hover!
+  useEffect(() => {
+    filteredInfluencers.forEach((inf) => {
+      const marker = markersRef.current[inf.id];
+      if (!marker) return;
+      const isSelected = activeInfluencer?.id === inf.id || sideProfileInfluencer?.id === inf.id;
+      marker.setIcon(buildPinIcon(inf, isSelected));
+      marker.setZIndexOffset(isSelected ? 600 : 100);
+    });
+  }, [activeInfluencer?.id, sideProfileInfluencer?.id, filteredInfluencers]);
 
   // Toggle or highlight audience location circle on map (Item 2)
   const handleToggleAudienceCircle = (inf: Influencer, e: React.MouseEvent) => {
@@ -590,11 +622,12 @@ export default function InfluencersMapView({
     }
   };
 
-  // When card right-end profile drawer icon is clicked: open side profile section (Item 3)
+  // When card right-end profile drawer icon is clicked: open side profile section & highlight audience zone
   const handleOpenSideProfileSection = (inf: Influencer) => {
     setSideProfileInfluencer(inf);
     setActiveInfluencer(inf);
     onSelectInfluencer(inf);
+    highlightAudienceArea(inf);
   };
 
   const handleCloseSideProfileSection = () => {
@@ -660,11 +693,8 @@ export default function InfluencersMapView({
   const handleCardClick = (inf: Influencer) => {
     setActiveInfluencer(inf);
     onSelectInfluencer(inf);
-    const marker = markersRef.current[inf.id];
-    if (marker && mapInstanceRef.current) {
-      mapInstanceRef.current.panTo(marker.getLatLng(), { animate: true, duration: 0.6 });
-      marker.openTooltip();
-    }
+    Object.values(markersRef.current).forEach((m) => m.closeTooltip());
+    highlightAudienceArea(inf);
   };
 
   const handleZoomIn = () => {
@@ -678,7 +708,7 @@ export default function InfluencersMapView({
   const handleFitAllMarkers = () => {
     const map = mapInstanceRef.current;
     if (!map || filteredInfluencers.length === 0) return;
-    const coordsList = filteredInfluencers.map((inf, idx) => getInfluencerCoords(inf, idx));
+    const coordsList = filteredInfluencers.map((inf, idx) => coordsById[inf.id] || getInfluencerCoords(inf, idx));
     const bounds = L.latLngBounds(coordsList);
     map.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 });
     toast({
@@ -1098,16 +1128,26 @@ export default function InfluencersMapView({
         <div ref={mapContainerRef} className="w-full h-full outline-none" />
 
         {/* Top-Left: Floating Status Badges */}
-        <div className="absolute top-4 left-4 z-[500] pointer-events-none flex flex-col gap-2">
-          <div className="bg-card/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-border/80 shadow-md text-xs flex items-center gap-2">
+        <div className="absolute top-4 left-4 z-[500] flex flex-col gap-2 pointer-events-none">
+          <div className="bg-card/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-border/80 shadow-md text-xs flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
             <span className="font-medium text-foreground text-[11px]">Hover icons to preview profile</span>
           </div>
 
-          {audienceCircleRef.current && (
-            <div className="bg-blue-600/90 text-white backdrop-blur-md px-3 py-1.5 rounded-lg shadow-md text-xs flex items-center gap-1.5 font-medium animate-in fade-in">
-              <Radio className="w-3.5 h-3.5 animate-pulse" />
-              <span>Audience Reach Area Active</span>
+          {highlightedAudienceId && (
+            <div className="pointer-events-auto bg-blue-600/95 text-white backdrop-blur-md px-3 py-1.5 rounded-lg shadow-md text-xs flex items-center justify-between gap-2 font-medium animate-in fade-in">
+              <span className="flex items-center gap-1.5">
+                <Radio className="w-3.5 h-3.5 animate-pulse" />
+                <span>Audience Reach Area Active</span>
+              </span>
+              <button
+                type="button"
+                onClick={removeAudienceHighlight}
+                className="hover:bg-white/20 rounded p-0.5 transition-colors"
+                title="Clear audience area circle"
+              >
+                <X className="w-3 h-3" />
+              </button>
             </div>
           )}
         </div>
@@ -1215,42 +1255,70 @@ export default function InfluencersMapView({
           </div>
         </div>
 
-        {/* Active Influencer Floating Quick Bar (Mobile / Compact View) */}
+        {/* Active Influencer Floating Quick Bar (Selected Card at Bottom) */}
         {activeInfluencer && !sideProfileInfluencer && (
-          <div className="absolute bottom-4 left-4 right-4 md:left-6 md:right-auto md:w-96 z-[500] bg-card/95 backdrop-blur-md p-3.5 rounded-xl border border-border shadow-xl animate-in fade-in slide-in-from-bottom-2">
+          <div className="absolute bottom-4 left-4 right-4 md:left-4 md:right-auto md:w-[400px] z-[600] bg-card/95 backdrop-blur-md p-4 rounded-2xl border border-border shadow-2xl animate-in fade-in slide-in-from-bottom-2">
             <div className="flex items-center gap-3">
               <Avatar className="h-12 w-12 border-2 border-primary shrink-0">
-                <img src={activeInfluencer.image_url} alt={activeInfluencer.name} className="object-cover w-full h-full" />
+                <img
+                  src={
+                    activeInfluencer.image_url ||
+                    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=200'
+                  }
+                  alt={activeInfluencer.name}
+                  className="object-cover w-full h-full"
+                />
               </Avatar>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-sm text-foreground truncate">{activeInfluencer.name}</h4>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h4 className="font-bold text-sm text-foreground truncate">{activeInfluencer.name}</h4>
+                    {highlightedAudienceId === activeInfluencer.id && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 text-[10px] font-semibold shrink-0">
+                        <Radio className="w-2.5 h-2.5" />
+                        16km Zone
+                      </span>
+                    )}
+                  </div>
                   <button
-                    onClick={() => setActiveInfluencer(null)}
-                    className="text-muted-foreground hover:text-foreground p-0.5"
+                    type="button"
+                    onClick={() => {
+                      setActiveInfluencer(null);
+                      removeAudienceHighlight();
+                    }}
+                    className="text-muted-foreground hover:text-foreground p-1 rounded-md hover:bg-muted/70 transition-colors"
+                    title="Close selected creator card"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="text-xs text-muted-foreground truncate">
-                  {activeInfluencer.niche?.name || 'Creator'} • 📍 {activeInfluencer.city?.name || 'India'}
+                <p className="text-xs text-muted-foreground truncate mt-0.5">
+                  {activeInfluencer.niche?.name || 'Creator'} • 📍{' '}
+                  {activeInfluencer.city?.name
+                    ? `${activeInfluencer.city.name}${activeInfluencer.state?.name ? `, ${activeInfluencer.state.name}` : ''}`
+                    : activeInfluencer.state?.name || 'India'}
                 </p>
-                <div className="flex items-center gap-2 mt-1 text-xs">
+                <div className="flex items-center gap-2.5 mt-1.5 flex-wrap text-xs">
                   <span className="text-[11px] font-semibold text-pink-600">IG: {formatNumber(activeInfluencer.followers_instagram)}</span>
-                  <span>•</span>
+                  <span className="text-muted-foreground">•</span>
                   <span className="text-[11px] font-semibold text-blue-600">FB: {formatNumber(activeInfluencer.followers_facebook)}</span>
-                  <span>•</span>
+                  <span className="text-muted-foreground">•</span>
                   <span className="text-[11px] font-semibold text-red-600">YT: {formatNumber(activeInfluencer.followers_youtube)}</span>
+                  {activeInfluencer.followers_twitter ? (
+                    <>
+                      <span className="text-muted-foreground">•</span>
+                      <span className="text-[11px] font-semibold text-sky-500">TW: {formatNumber(activeInfluencer.followers_twitter)}</span>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 mt-3 pt-2.5 border-t border-border">
-              {/* Item 2: Open profile in new tab */}
+            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border">
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => handleOpenProfileInNewTab(activeInfluencer.id)}
-                className="flex-1 text-xs h-8 gap-1"
+                className="flex-1 text-xs h-8.5 gap-1.5"
               >
                 <span>View Profile</span>
                 <ExternalLink className="w-3 h-3 text-muted-foreground" />
@@ -1258,9 +1326,9 @@ export default function InfluencersMapView({
               <Button
                 size="sm"
                 onClick={() => handleOpenSideProfileSection(activeInfluencer)}
-                className="flex-1 text-xs h-8 bg-primary text-primary-foreground hover:bg-primary/90"
+                className="flex-1 text-xs h-8.5 bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                Profile & Map Zone
+                Profile &amp; Map Zone
               </Button>
             </div>
           </div>
@@ -1274,6 +1342,11 @@ export default function InfluencersMapView({
           border: none !important;
           box-shadow: none !important;
           padding: 0 !important;
+          white-space: normal !important;
+          z-index: 900 !important;
+        }
+        .leaflet-tooltip-pane {
+          z-index: 750 !important;
         }
         .influencer-map-tooltip::before {
           display: none !important;

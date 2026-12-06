@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { trackInfluencerAnalyticsEvent } from '@/services/influencerAnalyticsService';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import { Button } from '@/components/ui/button';
@@ -86,6 +87,18 @@ const InfluencerDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  // Track real profile views when navigating to a UUID-backed influencer profile
+  useEffect(() => {
+    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
+    trackInfluencerAnalyticsEvent({
+      domain: 'profile',
+      influencerId: id,
+      eventType: 'profile_view',
+      eventSource: 'search',
+      allowBusinessIdentity: true,
+    });
+  }, [id]);
   
   const influencer = sampleInfluencers.find(inf => inf.id === id);
   

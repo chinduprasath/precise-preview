@@ -99,10 +99,22 @@ const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({
     if (selectedAudienceLanguages.length > 0) {
       filters.push(`Audience Languages: ${selectedAudienceLanguages.map(l => audienceLanguages.find(al => al.value === l)?.label).join(', ')}`);
     }
-    if (selectedCountry) filters.push(`Country: ${countries.find(c => c.id === selectedCountry)?.name}`);
-    if (selectedState) filters.push(`State: ${states.find(s => s.id === selectedState)?.name}`);
-    if (selectedCity) filters.push(`City: ${cities.find(c => c.id === selectedCity)?.name}`);
-    if (selectedNiche) filters.push(`Niche: ${niches.find(n => n.id === selectedNiche)?.name}`);
+    if (selectedCountry) {
+      const name = countries.find(c => c.id === selectedCountry)?.name;
+      if (name) filters.push(`Country: ${name}`);
+    }
+    if (selectedState) {
+      const name = states.find(s => s.id === selectedState)?.name;
+      if (name) filters.push(`State: ${name}`);
+    }
+    if (selectedCity) {
+      const name = cities.find(c => c.id === selectedCity)?.name;
+      if (name) filters.push(`City: ${name}`);
+    }
+    if (selectedNiche) {
+      const name = niches.find(n => n.id === selectedNiche)?.name;
+      if (name) filters.push(`Niche: ${name}`);
+    }
     if (selectedHashtags.length > 0) filters.push(`Hashtags: ${selectedHashtags.join(', ')}`);
     return filters;
   };

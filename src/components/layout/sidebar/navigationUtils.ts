@@ -17,6 +17,11 @@ import {
   Gift,
   LifeBuoy,
   Inbox,
+  Compass,
+  Megaphone,
+  Bookmark,
+  FileCheck2,
+  ShieldCheck,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -40,6 +45,11 @@ export const createNavigationItems = (userType: string): NavItem[] => {
         icon: React.createElement(Building, { className: "w-full h-full" }),
         label: "Business Users",
         href: "/dashboard/admin/business-users"
+      },
+      {
+        icon: React.createElement(ShieldCheck, { className: "w-full h-full" }),
+        label: "Marketplace Approvals",
+        href: "/dashboard/admin/marketplace-approvals"
       },
       {
         icon: React.createElement(User, { className: "w-full h-full" }),
@@ -129,15 +139,36 @@ export const createNavigationItems = (userType: string): NavItem[] => {
   ];
   
   let navItems = [...commonNavItems];
+
+  // Add business-specific Campaigns menu item
+  if (userType === 'business') {
+    navItems.splice(1, 0, {
+      icon: React.createElement(Megaphone, { className: "w-full h-full" }),
+      label: "Campaigns",
+      href: "/business/campaigns"
+    });
+  }
   
   // Add influencer-specific menu items
   if (userType === 'influencer') {
-    // Add Business Users right after Dashboard
-    navItems.splice(1, 0, {
-      icon: React.createElement(Building, { className: "w-full h-full" }),
-      label: "Business Users",
-      href: "/business-users"
-    });
+    // Add Analytics, Brand Marketplace & Campaign Marketplace for creators
+    navItems.splice(1, 0,
+      {
+        icon: React.createElement(Activity, { className: "w-full h-full" }),
+        label: "Analytics",
+        href: "/influencer/analytics"
+      },
+      {
+        icon: React.createElement(Building, { className: "w-full h-full" }),
+        label: "Brand Marketplace",
+        href: "/brand-marketplace"
+      },
+      {
+        icon: React.createElement(Megaphone, { className: "w-full h-full" }),
+        label: "Campaign Marketplace",
+        href: "/campaign-marketplace"
+      }
+    );
 
     navItems.push({
       icon: React.createElement(Inbox, { className: "w-full h-full" }),
@@ -145,8 +176,8 @@ export const createNavigationItems = (userType: string): NavItem[] => {
       href: "/requests"
     });
     
-    // Remove Influencers item for influencer users (influencers browse Business Users instead)
-    navItems = navItems.filter(item => item.label !== "Influencers");
+    // Remove Influencers & Reach items for influencer users
+    navItems = navItems.filter(item => item.label !== "Influencers" && item.label !== "Reach");
   }
   
   return navItems;
@@ -166,6 +197,14 @@ export const isActiveLink = (currentPath: string, href: string, dashboardPath: s
   
   // Also handle /orders matching /business/orders or /influencer/orders
   if ((href === '/business/orders' || href === '/influencer/orders') && (currentPath === '/orders' || currentPath.startsWith('/orders/'))) {
+    return true;
+  }
+
+  // Highlight Brand Marketplace & Campaign Marketplace on detail pages
+  if (href === '/brand-marketplace' && currentPath.startsWith('/discover/brands/')) {
+    return true;
+  }
+  if (href === '/campaign-marketplace' && currentPath.startsWith('/discover/campaigns/')) {
     return true;
   }
 

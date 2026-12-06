@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '@/components/layout/Sidebar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Share, MessageSquare, Instagram, Facebook, Youtube, Twitter } from 'lucide-react';
+import { Share, MessageSquare, Instagram, Facebook, Youtube, Twitter, Megaphone } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import BusinessDetails from '@/components/profile/BusinessDetails';
@@ -11,6 +11,7 @@ import BusinessServicesTab from '@/components/profile/BusinessServicesTab';
 import BusinessDataTab from '@/components/profile/BusinessDataTab';
 import BusinessGalleryTab from '@/components/profile/BusinessGalleryTab';
 import BusinessEditModal from '@/components/profile/BusinessEditModal';
+import BrandMarketplaceSettingsDialog from '@/components/marketplace/BrandMarketplaceSettingsDialog';
 
 const BusinessProfile = () => {
   const navigate = useNavigate();
@@ -19,6 +20,7 @@ const BusinessProfile = () => {
   const [isRegistered, setIsRegistered] = React.useState(true);
   const [businessData, setBusinessData] = React.useState<any>(null);
   const [isEditing, setIsEditing] = React.useState(false);
+  const [marketplaceDialogOpen, setMarketplaceDialogOpen] = React.useState(false);
 
   const handleEdit = () => {
     setIsEditing(true);
@@ -156,6 +158,9 @@ const BusinessProfile = () => {
                 </div>
               </div>
               <div className="absolute right-6 bottom-6 flex gap-2">
+                <Button variant="default" onClick={() => setMarketplaceDialogOpen(true)}>
+                  <Megaphone className="mr-2 h-4 w-4" /> Marketplace Brand
+                </Button>
                 <Button variant="secondary">
                   <MessageSquare className="mr-2 h-4 w-4" /> Message
                 </Button>
@@ -237,6 +242,10 @@ const BusinessProfile = () => {
           initialData={businessData}
         />
       )}
+      <BrandMarketplaceSettingsDialog
+        open={marketplaceDialogOpen}
+        onOpenChange={setMarketplaceDialogOpen}
+      />
     </div>
   );
 };
