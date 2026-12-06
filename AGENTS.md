@@ -1,0 +1,1 @@
+- Reuse `business_profiles` as marketplace brand identity and keep campaign workflow data in dedicated public tables; database policies and triggers enforce publication, ownership, application, and slot rules across both dashboards.

@@ -1,0 +1,5 @@
+- [ ] Add secured brand, campaign, application, saved-item, collaboration, notification, and creator entitlement data.
+- [ ] Build business campaign management and brand profile submission/approval tools.
+- [ ] Build creator Discover, detail, save, apply, and application-tracking flows.
+- [ ] Add admin review tools and campaign performance summaries.
+- [ ] Verify build, database policies, and key desktop/mobile flows.
