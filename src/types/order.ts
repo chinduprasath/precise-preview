@@ -1,7 +1,9 @@
 
+import type { LiveStreamOrderDetails } from '@/types/liveStream';
+
 export type OrderStatus = 'pending' | 'completed' | 'rejected' | 'new' | 'pending_checkout';
 
-export type OrderContentType = 'upload_files' | 'provided_content' | 'polls' | 'visit_promote' | 'service_request';
+export type OrderContentType = 'upload_files' | 'provided_content' | 'polls' | 'visit_promote' | 'service_request' | 'live_stream';
 
 export type SupportTeamStatus = 'under_review' | 'quote_provided' | 'in_progress' | 'completed' | 'cancelled';
 
@@ -76,6 +78,7 @@ export interface OrderContent {
   polls?: PollQuestion[];
   visitDetails?: VisitDetails;
   serviceDetails?: ServiceRequestDetails;
+  liveStreamDetails?: LiveStreamOrderDetails;
 }
 
 export interface SocialMediaLinks {

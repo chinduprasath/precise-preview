@@ -82,9 +82,9 @@ const ReachPage = () => {
         <Header />
         <main className="flex-1 overflow-auto p-6">
           <div className="max-w-7xl mx-auto space-y-6">
-            <div className="flex flex-col xl:flex-row gap-4 items-start xl:items-end justify-between">
+            <div className="flex flex-col xl:flex-row gap-4 items-stretch xl:items-center justify-between">
               {/* Left Side: Influencer Section */}
-              <div className="w-full xl:w-auto flex-1 max-w-2xl">
+              <div className="w-full xl:w-auto shrink-0">
                 <InfluencerInfoCard
                   name="foodieanjali"
                   category="Food"
@@ -99,9 +99,9 @@ const ReachPage = () => {
                 />
               </div>
 
-              {/* Right Side: Campaign dropdown and Last 24 hours dropdown */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 w-full xl:w-auto justify-end">
-                <div className="w-full sm:w-[320px] md:w-[360px]">
+              {/* Right Side: Campaign dropdown and Time Range dropdown aligned neatly */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 w-full xl:w-auto xl:justify-end">
+                <div className="w-full sm:w-[320px] md:w-[350px]">
                   <OrderSelector 
                     orders={mockOrders} 
                     selectedOrderId={selectedOrder} 
@@ -110,9 +110,10 @@ const ReachPage = () => {
                   />
                 </div>
                 
-                <div className="w-full sm:w-auto">
+                <div className="w-full sm:w-[175px] space-y-1">
+                  <label className="text-xs font-medium text-muted-foreground block">Time Range</label>
                   <Select value={timeRange} onValueChange={setTimeRange}>
-                    <SelectTrigger className="w-full sm:w-[170px] bg-background h-10 border-border">
+                    <SelectTrigger className="w-full bg-card h-12 rounded-xl border-border/80 shadow-xs text-sm">
                       <SelectValue placeholder="Select time range" />
                     </SelectTrigger>
                     <SelectContent>

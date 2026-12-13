@@ -56,6 +56,7 @@ import CampaignApplyDialog from '@/components/marketplace/CampaignApplyDialog';
 import { formatCampaignBudget, getCollaborationTypeLabel } from '@/types/marketplace';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { getSavedCampaignItems, toggleCampaignWishlist } from '@/utils/brandWishlist';
 
 const CampaignDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -71,8 +72,14 @@ const CampaignDetailPage: React.FC = () => {
   const { data: myApplications = [] } = useInfluencerApplications();
   const toggleSave = useToggleSaveCampaign();
   const reportMutation = useSubmitCampaignReport();
+  const [localSavedIds, setLocalSavedIds] = useState<string[]>(() =>
+    getSavedCampaignItems().map((c) => c.id)
+  );
 
-  const isSaved = useMemo(() => savedCampaigns.some((s) => s.campaign_id === id), [savedCampaigns, id]);
+  const isSaved = useMemo(
+    () => Boolean(id && (localSavedIds.includes(id) || savedCampaigns.some((s) => s.campaign_id === id))),
+    [savedCampaigns, localSavedIds, id]
+  );
   const myApp = useMemo(() => myApplications.find((a) => a.campaign_id === id), [myApplications, id]);
 
   // Track campaign view event for analytics
@@ -145,7 +152,12 @@ const CampaignDetailPage: React.FC = () => {
                     size="icon"
                     className={cn('h-9 w-9', isSaved && 'text-primary border-primary/40')}
                     disabled={toggleSave.isPending}
-                    onClick={() => toggleSave.mutate({ campaignId: campaign.id, shouldSave: !isSaved })}
+                    onClick={() => {
+                      const nextSave = !isSaved;
+                      const { items } = toggleCampaignWishlist(campaign);
+                      setLocalSavedIds(items.map((c) => c.id));
+                      toggleSave.mutate({ campaignId: campaign.id, shouldSave: nextSave });
+                    }}
                     title={isSaved ? 'Remove saved campaign' : 'Save campaign'}
                   >
                     <Bookmark className={cn('h-4 w-4', isSaved && 'fill-current')} />

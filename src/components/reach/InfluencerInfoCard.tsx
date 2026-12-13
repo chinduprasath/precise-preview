@@ -40,7 +40,7 @@ const InfluencerInfoCard: React.FC<InfluencerInfoCardProps> = ({
   ].filter(p => p.count && p.count > 0);
 
   return (
-    <div className="flex items-center gap-3.5 bg-card border border-border/80 rounded-xl px-4 py-3 shadow-xs">
+    <div className="inline-flex items-center gap-3.5 bg-card border border-border/80 rounded-xl px-4 py-3 shadow-xs w-full xl:w-auto">
       <Avatar className="h-12 w-12 border border-border/60 shrink-0">
         <AvatarImage src={avatar} alt={name} />
         <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">

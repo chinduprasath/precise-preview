@@ -1,11 +1,13 @@
 
+import type { LiveStreamOrderDetails } from '@/types/liveStream';
+
 export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'completed' | 'paid';
 
-export type ServiceType = 'post' | 'story' | 'reel' | 'video' | 'short';
+export type ServiceType = 'post' | 'story' | 'reel' | 'video' | 'short' | 'live_stream';
 
 export type SocialPlatform = 'instagram' | 'facebook' | 'twitter' | 'youtube' | 'tiktok';
 
-export type ContentType = 'upload_files' | 'provided_content' | 'polls' | 'visit_promote';
+export type ContentType = 'upload_files' | 'provided_content' | 'polls' | 'visit_promote' | 'live_stream';
 
 export interface PollQuestion {
   id: string;
@@ -41,6 +43,7 @@ export interface RequestContent {
   description?: string; // For provided content
   polls?: PollQuestion[]; // For poll content
   visitPromote?: VisitPromoteDetails; // For visit & promote
+  liveStream?: LiveStreamOrderDetails; // For live streaming service orders
 }
 
 export interface RequestPrice {

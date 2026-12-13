@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import ServiceCategories from '@/components/services/ServiceCategories';
@@ -8,8 +9,10 @@ import { useTheme } from '@/components/theme-provider';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Briefcase, Sparkles } from 'lucide-react';
 
 const ServicesPage = () => {
+  const navigate = useNavigate();
   const [selectedService, setSelectedService] = useState<ServiceType | null>(null);
   const [showComingSoonForm, setShowComingSoonForm] = useState(false);
   const [email, setEmail] = useState('');
@@ -45,7 +48,26 @@ const ServicesPage = () => {
         <Header />
         <main className="flex-1 overflow-auto p-6">
           <div className="max-w-7xl mx-auto">
-            <h1 className="text-2xl font-bold mb-6 text-foreground">Services</h1>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <h1 className="text-2xl font-bold text-foreground">Services</h1>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <Button
+                  variant="outline"
+                  onClick={() => navigate('/services/social-media-management')}
+                  className="gap-2 text-xs sm:text-sm h-10"
+                >
+                  <Briefcase className="h-4 w-4 text-primary" />
+                  <span>My SMM Requests</span>
+                </Button>
+                <Button
+                  onClick={() => navigate('/services/social-media-management/request')}
+                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-semibold h-10 px-4"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>Request Social Media Management</span>
+                </Button>
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-card rounded-lg shadow-sm overflow-hidden border border-border">
                 <ServiceCategories 

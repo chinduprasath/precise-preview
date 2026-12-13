@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Megaphone, BarChart3, RefreshCw, FileText } from 'lucide-react';
+import { Megaphone, BarChart3, RefreshCw, FileText, Briefcase } from 'lucide-react';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import PostOfferTab from '@/components/admin/marketing/PostOfferTab';
 import MarketingMetricsTab from '@/components/admin/marketing/MarketingMetricsTab';
+import SmmOperationsWorkspace from '@/components/admin/marketing/SmmOperationsWorkspace';
 
 const MarketingDashboard = () => {
   const [activeTab, setActiveTab] = useState('marketing-metrics');
@@ -51,6 +52,10 @@ const MarketingDashboard = () => {
                   <Megaphone className="h-4 w-4" />
                   Post Offer
                 </TabsTrigger>
+                <TabsTrigger value="smm-operations" className="flex items-center gap-2">
+                  <Briefcase className="h-4 w-4" />
+                  SMM Operations
+                </TabsTrigger>
               </TabsList>
               
               <TabsContent value="marketing-metrics" className="mt-0">
@@ -59,6 +64,10 @@ const MarketingDashboard = () => {
               
               <TabsContent value="post-offer" className="mt-0">
                 <PostOfferTab />
+              </TabsContent>
+
+              <TabsContent value="smm-operations" className="mt-0">
+                <SmmOperationsWorkspace />
               </TabsContent>
             </Tabs>
           </div>

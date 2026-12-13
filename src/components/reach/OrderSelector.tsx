@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Check } from 'lucide-react';
+import { Search, Check, ChevronDown } from 'lucide-react';
 import { 
   Popover,
   PopoverContent,
@@ -64,23 +64,25 @@ const OrderSelector: React.FC<OrderSelectorProps> = ({
 
   return (
     <div className={cn("space-y-1", className)}>
-      <label className="text-sm font-medium text-gray-700">Campaign</label>
+      <label className="text-xs font-medium text-muted-foreground block">Campaign</label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
-            className="flex items-center justify-between w-full px-4 py-2 text-sm border rounded-md bg-background hover:bg-accent/50 h-10"
+            className="flex items-center justify-between gap-2 w-full px-3.5 py-2 text-sm border border-border/80 rounded-xl bg-card hover:bg-accent/40 h-12 shadow-xs transition-colors"
             role="combobox"
             aria-expanded={open}
           >
-            <div className="flex flex-col items-start truncate">
-              <span className="font-medium truncate">{selectedOrder?.name || "Select a campaign"}</span>
+            <div className="flex flex-col items-start min-w-0 text-left">
+              <span className="font-semibold text-foreground text-xs sm:text-sm leading-tight truncate w-full">
+                {selectedOrder?.name || "Select a campaign"}
+              </span>
               {selectedOrder && (
-                <span className="text-xs text-muted-foreground truncate">
+                <span className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate w-full">
                   {selectedOrder.orderNumber} • {formatDate(selectedOrder.date)}
                 </span>
               )}
             </div>
-            <span className="text-muted-foreground">▼</span>
+            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-[350px] p-0" align="start">

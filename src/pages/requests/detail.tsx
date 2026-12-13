@@ -40,7 +40,8 @@ import {
   ChevronDown,
   IndianRupee,
   Wallet,
-  ShieldCheck
+  ShieldCheck,
+  Radio
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -57,6 +58,8 @@ import { InfluencerRequest, RequestStatus, ServiceType, ContentType } from '@/ty
 import { getRequestById, updateRequest } from '@/data/requests';
 import { useToast } from '@/components/ui/use-toast';
 import { format } from 'date-fns';
+import { LiveStreamOrderDetailsCard } from '@/components/orders/LiveStreamOrderDetailsCard';
+import { syncLiveStreamOrderAndRequest } from '@/services/liveStreamService';
 
 export default function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -146,6 +149,7 @@ export default function RequestDetailPage() {
       case 'reel':
       case 'short': return 'Reels/Shorts';
       case 'video': return 'In-Video Promotion (<10 min)';
+      case 'live_stream': return 'Live Stream';
       default: return type;
     }
   };
@@ -173,6 +177,7 @@ export default function RequestDetailPage() {
       case 'provided_content': return <FileText className="w-4 h-4 text-green-500" />;
       case 'polls': return <BarChart className="w-4 h-4 text-purple-500" />;
       case 'visit_promote': return <MapPin className="w-4 h-4 text-red-500" />;
+      case 'live_stream': return <Radio className="w-4 h-4 text-rose-500" />;
       default: return null;
     }
   };
@@ -183,6 +188,7 @@ export default function RequestDetailPage() {
       case 'provided_content': return 'Provided Content';
       case 'polls': return 'Polls';
       case 'visit_promote': return 'Visit & Promote';
+      case 'live_stream': return 'Live Stream';
       default: return type;
     }
   };
@@ -207,6 +213,20 @@ export default function RequestDetailPage() {
     }
     const updated = updateRequest(request.id, updates);
     if (updated) {
+      if (updated.content?.liveStream) {
+        syncLiveStreamOrderAndRequest(
+          request.id,
+          { workflowStatus: 'accepted' },
+          { orderStatus: 'pending_checkout' }
+        );
+        updated.content = {
+          ...updated.content,
+          liveStream: {
+            ...updated.content.liveStream,
+            workflowStatus: 'accepted',
+          },
+        };
+      }
       setRequest(updated);
       toast({
         title: "Request Approved",
@@ -221,6 +241,20 @@ export default function RequestDetailPage() {
     setIsUpdating(true);
     const updated = updateRequest(request.id, { status: 'rejected' });
     if (updated) {
+      if (updated.content?.liveStream) {
+        syncLiveStreamOrderAndRequest(
+          request.id,
+          { workflowStatus: 'rejected' },
+          { orderStatus: 'rejected' }
+        );
+        updated.content = {
+          ...updated.content,
+          liveStream: {
+            ...updated.content.liveStream,
+            workflowStatus: 'rejected',
+          },
+        };
+      }
       setRequest(updated);
       toast({
         title: "Request Rejected",
@@ -1193,8 +1227,40 @@ export default function RequestDetailPage() {
               </Card>
             )}
 
+            {/* CASE 2.5: LIVE STREAMING ORDER DETAILS */}
+            {request.content?.type === 'live_stream' && request.content.liveStream && (
+              <LiveStreamOrderDetailsCard
+                orderId={request.id}
+                liveDetails={request.content.liveStream}
+                mode="influencer"
+                isAccepted={
+                  request.status === 'approved' ||
+                  request.status === 'paid' ||
+                  request.status === 'completed'
+                }
+                isCompleted={request.status === 'completed'}
+                onUpdated={(updatedLive, extra) => {
+                  setRequest((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          status: extra?.requestStatus || prev.status,
+                          content: {
+                            ...(prev.content || { type: 'live_stream' }),
+                            liveStream: updatedLive,
+                          },
+                        }
+                      : prev
+                  );
+                }}
+              />
+            )}
+
             {/* CASE 3: UPLOAD FILES / PROVIDED CONTENT (Standard Image 1 view) */}
-            {request.content && request.content.type !== 'polls' && request.content.type !== 'visit_promote' && (
+            {request.content &&
+              request.content.type !== 'polls' &&
+              request.content.type !== 'visit_promote' &&
+              request.content.type !== 'live_stream' && (
               <Card className="border border-border/80 shadow-xs">
                 <CardHeader className="pb-3 border-b border-border/60">
                   <CardTitle className="text-base font-bold flex items-center gap-2">

@@ -22,6 +22,7 @@ import {
   Bookmark,
   FileCheck2,
   ShieldCheck,
+  Plug,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -82,6 +83,11 @@ export const createNavigationItems = (userType: string): NavItem[] => {
         href: "/dashboard/admin/marketing"
       },
       {
+        icon: React.createElement(FileCheck2, { className: "w-full h-full" }),
+        label: "SMM Operations",
+        href: "/dashboard/admin/smm-requests"
+      },
+      {
         icon: React.createElement(ShoppingCart, { className: "w-full h-full" }),
         label: "Service Orders",
         href: "/dashboard/admin/service-orders"
@@ -140,12 +146,17 @@ export const createNavigationItems = (userType: string): NavItem[] => {
   
   let navItems = [...commonNavItems];
 
-  // Add business-specific Campaigns menu item
+  // Add business-specific Campaigns & Website Tracking menu items
   if (userType === 'business') {
     navItems.splice(1, 0, {
       icon: React.createElement(Megaphone, { className: "w-full h-full" }),
       label: "Campaigns",
       href: "/business/campaigns"
+    });
+    navItems.push({
+      icon: React.createElement(Plug, { className: "w-full h-full" }),
+      label: "Website Tracking",
+      href: "/business/website-tracking"
     });
   }
   

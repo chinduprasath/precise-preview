@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   BarChart3,
+  Bookmark,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -78,6 +79,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { trackInfluencerAnalyticsEvent } from '@/services/influencerAnalyticsService';
+import { getWishlistedBrands, toggleBrandWishlist } from '@/utils/brandWishlist';
 
 interface BrandServiceMediaCard {
   id: string;
@@ -213,6 +215,8 @@ const renderPlatformBadge = (platform: string) => {
 
 const BrandMarketplacePage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialSelectedBrandId = (location.state as { selectedBrandId?: string } | null)?.selectedBrandId || null;
 
   const { data: brandsRes, isLoading, isError, refetch } = usePublishedBrands({ page: 1, pageSize: 100 });
   const allBrands = brandsRes?.items || [];
@@ -221,7 +225,10 @@ const BrandMarketplacePage: React.FC = () => {
   const { data: myApplications = [] } = useInfluencerApplications();
   const toggleBrandPref = useToggleBrandPreference();
 
-  const [selectedBrandId, setSelectedBrandId] = useState<string | null>(null);
+  const [selectedBrandId, setSelectedBrandId] = useState<string | null>(initialSelectedBrandId);
+  const [localWishlistedIds, setLocalWishlistedIds] = useState<string[]>(() =>
+    getWishlistedBrands().map((b) => b.id)
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'normal' | 'map'>('normal');
   const [activeTab, setActiveTab] = useState<'overview' | 'services' | 'data' | 'gallery'>('overview');
@@ -358,6 +365,11 @@ const BrandMarketplacePage: React.FC = () => {
   const savedRecord = useMemo(
     () => savedBrands.find((s) => s.brand_id === selectedBrand?.id),
     [savedBrands, selectedBrand?.id]
+  );
+
+  const isSelectedBrandWishlisted = Boolean(
+    selectedBrand &&
+      (localWishlistedIds.includes(selectedBrand.id) || savedRecord?.is_saved)
   );
 
   const appliedCampaignSet = useMemo(
@@ -501,7 +513,29 @@ const BrandMarketplacePage: React.FC = () => {
 
   const handleTogglePref = (field: 'is_following' | 'is_saved') => {
     if (!selectedBrand) return;
-    const nextValue = field === 'is_following' ? !savedRecord?.is_following : !savedRecord?.is_saved;
+
+    if (field === 'is_saved') {
+      const { saved, items } = toggleBrandWishlist(selectedBrand);
+      setLocalWishlistedIds(items.map((b) => b.id));
+      toggleBrandPref.mutate({ brandId: selectedBrand.id, field: 'is_saved', nextValue: saved });
+      if (saved) {
+        supabase.auth.getSession().then(({ data }) => {
+          const uid = data.session?.user?.id;
+          if (uid) {
+            trackInfluencerAnalyticsEvent({
+              domain: 'brand_outreach',
+              influencerId: uid,
+              eventType: 'brand_saved',
+              eventSource: 'brand_marketplace',
+              relatedEntityId: selectedBrand.id,
+            });
+          }
+        });
+      }
+      return;
+    }
+
+    const nextValue = !savedRecord?.is_following;
     toggleBrandPref.mutate({ brandId: selectedBrand.id, field, nextValue });
     if (nextValue) {
       supabase.auth.getSession().then(({ data }) => {
@@ -510,7 +544,7 @@ const BrandMarketplacePage: React.FC = () => {
           trackInfluencerAnalyticsEvent({
             domain: 'brand_outreach',
             influencerId: uid,
-            eventType: field === 'is_following' ? 'brand_followed' : 'brand_saved',
+            eventType: 'brand_followed',
             eventSource: 'brand_marketplace',
             relatedEntityId: selectedBrand.id,
           });
@@ -853,13 +887,13 @@ const BrandMarketplacePage: React.FC = () => {
                               size="icon"
                               onClick={() => handleTogglePref('is_saved')}
                               className="h-8 w-8"
-                              title={savedRecord?.is_saved ? 'Remove from saved brands' : 'Save brand'}
+                              title={isSelectedBrandWishlisted ? 'Remove from Saved' : 'Save brand'}
                             >
-                              <Heart
-                                className={`h-4 w-4 ${
-                                  savedRecord?.is_saved
-                                    ? 'fill-red-500 text-red-500'
-                                    : 'text-muted-foreground'
+                              <Bookmark
+                                className={`h-4 w-4 transition-colors ${
+                                  isSelectedBrandWishlisted
+                                    ? 'fill-primary text-primary'
+                                    : 'text-muted-foreground hover:text-primary'
                                 }`}
                               />
                             </Button>

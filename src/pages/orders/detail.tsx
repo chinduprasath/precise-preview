@@ -61,6 +61,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { getStoredOrderById, updateStoredOrder } from '@/data/orders';
 import { Order, OrderStatus, SocialMediaLinks, SocialMediaUsernames, PollQuestion, VisitDetails } from '@/types/order';
+import { LiveStreamOrderDetailsCard } from '@/components/orders/LiveStreamOrderDetailsCard';
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -490,6 +491,11 @@ export default function OrderDetailPage() {
     order.content?.type === 'service_request' ||
     Boolean(order.serviceDetails);
 
+  const isLiveStreamOrder =
+    order.content?.type === 'live_stream' ||
+    order.contentTypeName?.toLowerCase().includes('live stream') ||
+    Boolean(order.content?.liveStreamDetails);
+
   return (
     <Layout>
       <div className="flex-1 bg-background min-h-full pb-16">
@@ -583,7 +589,9 @@ export default function OrderDetailPage() {
                 <div className="flex justify-between items-center py-0.5">
                   <span className="text-muted-foreground font-normal">Order ID:</span>
                   <div className="flex items-center gap-1.5 font-medium text-foreground">
-                    <span className="font-mono">ORD-{order.orderNumber}</span>
+                    <span className="font-mono">
+                      {order.orderNumber?.startsWith('LIVE-') ? order.orderNumber : `ORD-${order.orderNumber}`}
+                    </span>
                     <button
                       type="button"
                       onClick={copyOrderNumber}
@@ -1310,8 +1318,37 @@ export default function OrderDetailPage() {
             </Card>
           )}
 
+          {/* CASE 2.5: LIVE STREAMING ORDER DETAILS */}
+          {isLiveStreamOrder && order.content?.liveStreamDetails && (
+            <LiveStreamOrderDetailsCard
+              orderId={order.id}
+              liveDetails={order.content.liveStreamDetails}
+              mode="business"
+              isAccepted={
+                order.content.liveStreamDetails.workflowStatus !== 'pending_influencer_acceptance' &&
+                order.content.liveStreamDetails.workflowStatus !== 'rejected'
+              }
+              isCompleted={order.status === 'completed'}
+              onUpdated={(updatedLive, extra) => {
+                setOrder((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        status: extra?.orderStatus || prev.status,
+                        url: updatedLive.liveStreamUrl || prev.url,
+                        content: {
+                          ...(prev.content || { type: 'live_stream' }),
+                          liveStreamDetails: updatedLive,
+                        },
+                      }
+                    : prev
+                );
+              }}
+            />
+          )}
+
           {/* CASE 3: STANDARD / REGULAR CONTENT (Posts, Reels, Short Video, etc.) */}
-          {!isPollOrder && !isVisitPromoteOrder && !isServiceOrder && (
+          {!isPollOrder && !isVisitPromoteOrder && !isServiceOrder && !isLiveStreamOrder && (
             <Card className="shadow-xs border-border/70 rounded-xl">
               <CardHeader className="pb-3 pt-5 px-6">
                 <div className="flex items-center gap-2">

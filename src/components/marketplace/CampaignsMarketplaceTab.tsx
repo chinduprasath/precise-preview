@@ -51,6 +51,7 @@ import {
 } from '@/hooks/useMarketplace';
 import CampaignCard from './CampaignCard';
 import CampaignApplyDialog from './CampaignApplyDialog';
+import { getSavedCampaignItems, toggleCampaignWishlist } from '@/utils/brandWishlist';
 
 const INITIAL_CAMPAIGN_FILTERS: CampaignFilters = {
   search: '',
@@ -84,8 +85,15 @@ const CampaignsMarketplaceTab: React.FC = () => {
   const { data: savedCampaigns = [] } = useSavedCampaigns();
   const { data: myApplications = [] } = useInfluencerApplications();
   const toggleSave = useToggleSaveCampaign();
+  const [localSavedCampaignIds, setLocalSavedCampaignIds] = useState<string[]>(() =>
+    getSavedCampaignItems().map((c) => c.id)
+  );
 
-  const savedSet = useMemo(() => new Set(savedCampaigns.map((s) => s.campaign_id)), [savedCampaigns]);
+  const savedSet = useMemo(() => {
+    const merged = new Set(savedCampaigns.map((s) => s.campaign_id));
+    localSavedCampaignIds.forEach((id) => merged.add(id));
+    return merged;
+  }, [savedCampaigns, localSavedCampaignIds]);
   const appStatusMap = useMemo(() => {
     const map: Record<string, ApplicationStatus> = {};
     for (const app of myApplications) {
@@ -186,6 +194,12 @@ const CampaignsMarketplaceTab: React.FC = () => {
   const toggleItem = <T extends string>(arr: T[], val: T): T[] =>
     arr.includes(val) ? arr.filter((v) => v !== val) : [...arr, val];
 
+  const handleToggleCampaignSave = (campaign: MarketplaceCampaign, shouldSave: boolean) => {
+    const { items } = toggleCampaignWishlist(campaign);
+    setLocalSavedCampaignIds(items.map((c) => c.id));
+    toggleSave.mutate({ campaignId: campaign.id, shouldSave });
+  };
+
   const renderCampaignGrid = (list: MarketplaceCampaign[]) => (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {list.map((campaign) => (
@@ -196,7 +210,7 @@ const CampaignsMarketplaceTab: React.FC = () => {
           existingApplicationStatus={appStatusMap[campaign.id] || null}
           showMatchScore={Boolean(entitlements?.match_score)}
           busy={toggleSave.isPending}
-          onSaveToggle={(campaignId, shouldSave) => toggleSave.mutate({ campaignId, shouldSave })}
+          onSaveToggle={(_, shouldSave) => handleToggleCampaignSave(campaign, shouldSave)}
           onApply={(c) => setApplyTarget(c)}
           onViewCampaign={(id) => navigate(`/discover/campaigns/${id}`)}
         />

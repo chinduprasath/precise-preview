@@ -335,6 +335,13 @@ export function getRequestById(id: string): InfluencerRequest | undefined {
   return all.find((req) => req.id === id);
 }
 
+export function addRequest(newRequest: InfluencerRequest): InfluencerRequest {
+  const all = getStoredRequests();
+  const updated = [newRequest, ...all];
+  saveRequests(updated);
+  return newRequest;
+}
+
 export function updateRequest(id: string, updates: Partial<InfluencerRequest>): InfluencerRequest | undefined {
   const all = getStoredRequests();
   const index = all.findIndex((req) => req.id === id);

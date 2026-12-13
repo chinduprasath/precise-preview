@@ -21,6 +21,10 @@ import CouponSection from '@/components/orders/place/CouponSection';
 import OrderSummary from '@/components/orders/place/OrderSummary';
 import VisitPromoteTab from '@/components/orders/place/VisitPromoteTab';
 import PollContentTab from '@/components/orders/place/PollContentTab';
+import LiveStreamOrderTab, { type LiveStreamSummarySnapshot } from '@/components/orders/place/LiveStreamOrderTab';
+import LiveStreamOrderSummary from '@/components/orders/place/LiveStreamOrderSummary';
+import { submitLiveStreamOrder } from '@/services/liveStreamService';
+import type { LiveStreamOrderDetails } from '@/types/liveStream';
 import { addStoredOrder } from '@/data/orders';
 import { Order } from '@/types/order';
 
@@ -58,7 +62,8 @@ const contentTypesByOrder = {
     "In-Video Promotion (<10 min)",
     "Promotions (>10 min)",
     "Polls",
-    "Visit & Promote"
+    "Visit & Promote",
+    "Live Stream"
   ],
   "Custom Package": [
     "In-Video Promotion",
@@ -150,8 +155,16 @@ export default function PlaceOrderPage() {
   const navigate = useNavigate();
   
   // Get order details from navigation state
-  const orderDetails = location.state || {};
-  const { influencerName = "Gary Vaynerchuk", selectedItems = [], isVisitPromote = false } = orderDetails;
+  const orderDetails = (location.state || {}) as Record<string, any>;
+  const {
+    influencerId,
+    influencerName = "Gary Vaynerchuk",
+    selectedItems = [],
+    isVisitPromote = false,
+    isLiveStream = false,
+    selectedLiveServiceKey,
+    selectedPlatform: initialSelectedPlatform,
+  } = orderDetails;
   
   const [affiliateLink, setAffiliateLink] = useState("");
   const [affiliateLinkError, setAffiliateLinkError] = useState("");
@@ -165,11 +178,20 @@ export default function PlaceOrderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showThankYouDialog, setShowThankYouDialog] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState<string>("");
+  const [createdLiveOrderCode, setCreatedLiveOrderCode] = useState<string>("");
+  const [liveSummary, setLiveSummary] = useState<LiveStreamSummarySnapshot | null>(null);
 
   // New states for dropdowns
   const [selectedOrderType, setSelectedOrderType] = useState<string>("Platform Based");
-  const [selectedContent, setSelectedContent] = useState<string>("Post Image/Video");
-  const [selectedSinglePlatform, setSelectedSinglePlatform] = useState<string>("instagram");
+  const [selectedContent, setSelectedContent] = useState<string>(() => {
+    if (isLiveStream || selectedItems.includes('live-stream')) return "Live Stream";
+    if (isVisitPromote || selectedItems.includes('visit-promote')) return "Visit & Promote";
+    if (selectedItems.includes('polls')) return "Polls";
+    return "Post Image/Video";
+  });
+  const [selectedSinglePlatform, setSelectedSinglePlatform] = useState<string>(
+    initialSelectedPlatform || "instagram"
+  );
   const [selectedAffiliatePlatforms, setSelectedAffiliatePlatforms] = useState<string[]>(["instagram"]);
   const [includeCollaborate, setIncludeCollaborate] = useState(false);
   const [collaborateFee] = useState<number>(() => {
@@ -488,7 +510,35 @@ export default function PlaceOrderPage() {
     }, 1200);
   };
 
-  const isSpecialFlow = selectedContent === "Visit & Promote" || selectedContent === "Polls";
+  const handleSubmitLiveStreamOrder = async (liveDetails: LiveStreamOrderDetails) => {
+    setIsSubmitting(true);
+    try {
+      const { orderId, liveOrderCode } = await submitLiveStreamOrder({
+        influencerId,
+        influencerName,
+        influencerAvatar: influencerMock.avatar,
+        influencerCategory: influencerMock.category,
+        influencerLocation: influencerMock.location,
+        liveDetails,
+        affiliateLink: affiliateLink || undefined,
+        couponCode: appliedCoupon?.code,
+      });
+      setCreatedOrderId(orderId);
+      setCreatedLiveOrderCode(liveOrderCode);
+      setShowThankYouDialog(true);
+    } catch (err: any) {
+      toast({
+        title: "Submission Failed",
+        description: err?.message || "Could not submit Live Streaming order.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const isLiveStreamFlow = selectedContent === "Live Stream";
+  const isSpecialFlow = selectedContent === "Visit & Promote" || selectedContent === "Polls" || isLiveStreamFlow;
 
   return (
     <Layout>
@@ -571,6 +621,27 @@ export default function PlaceOrderPage() {
                 </SectionCard>
               )}
 
+              {selectedContent === "Live Stream" && (
+                <SectionCard
+                  icon={<Sparkles className="w-5 h-5" />}
+                  title="Live Streaming Order Configuration"
+                  description="Configure streaming format, participants, products, ads, and audience interaction"
+                >
+                  <LiveStreamOrderTab
+                    influencerId={influencerId}
+                    influencerName={influencerName}
+                    selectedPlatform={selectedSinglePlatform}
+                    initialServiceKey={selectedLiveServiceKey}
+                    includeCollaborate={includeCollaborate}
+                    collaborateFee={collaborateFee}
+                    couponDiscount={couponDiscount}
+                    isSubmitting={isSubmitting}
+                    onSummaryChange={setLiveSummary}
+                    onSubmitLiveOrder={handleSubmitLiveStreamOrder}
+                  />
+                </SectionCard>
+              )}
+
               {/* Content section — Upload Files only, all content shown inline */}
               {!isSpecialFlow && (
                 <SectionCard
@@ -624,19 +695,21 @@ export default function PlaceOrderPage() {
             
             {/* Column 2 - Right side */}
             <aside className="w-full lg:w-[400px] shrink-0 flex flex-col gap-5 lg:sticky lg:top-20">
-              {/* Date & Time */}
-              <SectionCard
-                icon={<Clock className="w-5 h-5" />}
-                title={isSpecialFlow ? "Schedule Post" : "Select Date & Time"}
-                description="When should this go live?"
-              >
-                <DateTimePicker
-                  value={selectedDateTime}
-                  onChange={setSelectedDateTime}
-                  label=""
-                  placeholder="Pick a date and time"
-                />
-              </SectionCard>
+              {/* Date & Time (Live Stream manages its own preferred + alternative schedule in Section A) */}
+              {!isLiveStreamFlow && (
+                <SectionCard
+                  icon={<Clock className="w-5 h-5" />}
+                  title={isSpecialFlow ? "Schedule Post" : "Select Date & Time"}
+                  description="When should this go live?"
+                >
+                  <DateTimePicker
+                    value={selectedDateTime}
+                    onChange={setSelectedDateTime}
+                    label=""
+                    placeholder="Pick a date and time"
+                  />
+                </SectionCard>
+              )}
 
               {/* Affiliate Link */}
               <SectionCard
@@ -724,29 +797,35 @@ export default function PlaceOrderPage() {
               {/* Order Summary */}
               <div className="rounded-xl border border-border/60 bg-card shadow-sm overflow-hidden">
                 <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-5 py-3.5">
-                  <h2 className="text-sm font-semibold text-white tracking-tight">Order Summary</h2>
+                  <h2 className="text-sm font-semibold text-white tracking-tight">
+                    {isLiveStreamFlow ? "Live Streaming Order Summary" : "Order Summary"}
+                  </h2>
                 </div>
                 <div className="p-5">
-                  <OrderSummary
-                    selectedOrderType={selectedOrderType}
-                    selectedContent={selectedContent}
-                    selectedSinglePlatform={selectedSinglePlatform}
-                    contentSubmissionMethod="upload"
-                    packagePrice={packagePrice}
-                    platformFee={platformFee}
-                    includeCollaborate={includeCollaborate}
-                    collaborateFee={collaborateFee}
-                    couponDiscount={couponDiscount}
-                    appliedCoupon={appliedCoupon}
-                    total={total}
-                    isSubmitting={isSubmitting}
-                    socialPlatforms={socialPlatforms}
-                    onPlatformChange={setSelectedSinglePlatform}
-                    onSendRequest={handleSendRequest}
-                    isCustomPackage={selectedOrderType === "Custom Package"}
-                    formatCurrency={formatCurrency}
-                    showSendButton={!isSpecialFlow}
-                  />
+                  {isLiveStreamFlow && liveSummary ? (
+                    <LiveStreamOrderSummary summary={liveSummary} />
+                  ) : (
+                    <OrderSummary
+                      selectedOrderType={selectedOrderType}
+                      selectedContent={selectedContent}
+                      selectedSinglePlatform={selectedSinglePlatform}
+                      contentSubmissionMethod="upload"
+                      packagePrice={packagePrice}
+                      platformFee={platformFee}
+                      includeCollaborate={includeCollaborate}
+                      collaborateFee={collaborateFee}
+                      couponDiscount={couponDiscount}
+                      appliedCoupon={appliedCoupon}
+                      total={total}
+                      isSubmitting={isSubmitting}
+                      socialPlatforms={socialPlatforms}
+                      onPlatformChange={setSelectedSinglePlatform}
+                      onSendRequest={handleSendRequest}
+                      isCustomPackage={selectedOrderType === "Custom Package"}
+                      formatCurrency={formatCurrency}
+                      showSendButton={!isSpecialFlow}
+                    />
+                  )}
                 </div>
               </div>
             </aside>
@@ -758,12 +837,24 @@ export default function PlaceOrderPage() {
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-semibold text-center">
-              Thank You!
+              {createdLiveOrderCode ? "Live Streaming Order Submitted!" : "Thank You!"}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-center space-y-2">
-              <p>Request has been sent to influencer successfully.</p>
-              <p>The post will be automatically scheduled and published on the influencer's page.</p>
-              <p>Once the posting is completed, you can track the results on the Reach page.</p>
+              {createdLiveOrderCode ? (
+                <>
+                  <p className="font-mono font-bold text-primary text-sm">
+                    Order ID: {createdLiveOrderCode}
+                  </p>
+                  <p>Status: <strong>Pending Influencer Acceptance</strong>.</p>
+                  <p>{influencerName} has been notified to review your live stream requirements and share the Live Streaming URL once accepted.</p>
+                </>
+              ) : (
+                <>
+                  <p>Request has been sent to influencer successfully.</p>
+                  <p>The post will be automatically scheduled and published on the influencer's page.</p>
+                  <p>Once the posting is completed, you can track the results on the Reach page.</p>
+                </>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:space-x-3">

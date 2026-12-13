@@ -1057,10 +1057,25 @@ export const updateCollaborationRecord = async (
 // SAVED BRANDS & SAVED CAMPAIGNS
 // ============================================================================
 
+const isFallbackSaveError = (error: any): boolean => {
+  if (!error) return false;
+  if (isMissingSchemaError(error)) return true;
+  const code = String(error.code || '');
+  const msg = String(error.message || '').toLowerCase();
+  return (
+    code === '23503' || // foreign key constraint (e.g. demo user without influencer_profiles row)
+    code === '42501' || // RLS policy restriction
+    code === '22P02' || // invalid uuid syntax for local/mock IDs
+    msg.includes('foreign key constraint') ||
+    msg.includes('row-level security')
+  );
+};
+
 export const fetchSavedBrands = async (): Promise<SavedBrandRecord[]> => {
   const actorId = await getActorId('local-influencer-user');
+  const localRows = localMarketplace.getSavedBrands(actorId);
   const user = await getCurrentSessionUser();
-  if (!user) return localMarketplace.getSavedBrands(actorId);
+  if (!user) return localRows;
 
   const { data, error } = await supabase
     .from('saved_brands')
@@ -1069,11 +1084,11 @@ export const fetchSavedBrands = async (): Promise<SavedBrandRecord[]> => {
     .order('created_at', { ascending: false });
 
   if (error) {
-    if (isMissingSchemaError(error)) return localMarketplace.getSavedBrands(actorId);
+    if (isFallbackSaveError(error)) return localRows;
     throw error;
   }
 
-  return (data || []).map((row: any) => ({
+  const dbRows: SavedBrandRecord[] = (data || []).map((row: any) => ({
     id: row.id,
     influencer_user_id: row.influencer_user_id,
     brand_id: row.brand_id,
@@ -1082,6 +1097,13 @@ export const fetchSavedBrands = async (): Promise<SavedBrandRecord[]> => {
     created_at: row.created_at,
     brand: row.business_profiles ? mapBrandRow(row.business_profiles) : null,
   }));
+
+  const merged = new Map<string, SavedBrandRecord>();
+  dbRows.forEach((r) => merged.set(r.brand_id, r));
+  localRows.forEach((r) => {
+    if (!merged.has(r.brand_id)) merged.set(r.brand_id, r);
+  });
+  return Array.from(merged.values());
 };
 
 export const toggleBrandPreference = async (
@@ -1104,7 +1126,7 @@ export const toggleBrandPreference = async (
     .maybeSingle();
 
   if (fetchErr) {
-    if (isMissingSchemaError(fetchErr)) {
+    if (isFallbackSaveError(fetchErr)) {
       localMarketplace.toggleBrandPreference(actorId, brandId, field, nextValue);
       return;
     }
@@ -1112,7 +1134,10 @@ export const toggleBrandPreference = async (
   }
 
   if (!existing) {
-    if (!nextValue) return;
+    if (!nextValue) {
+      localMarketplace.toggleBrandPreference(actorId, brandId, field, nextValue);
+      return;
+    }
     const { error } = await supabase.from('saved_brands').insert({
       influencer_user_id: user.id,
       brand_id: brandId,
@@ -1120,12 +1145,13 @@ export const toggleBrandPreference = async (
       is_following: field === 'is_following',
     });
     if (error) {
-      if (isMissingSchemaError(error)) {
+      if (isFallbackSaveError(error)) {
         localMarketplace.toggleBrandPreference(actorId, brandId, field, nextValue);
         return;
       }
       throw error;
     }
+    localMarketplace.toggleBrandPreference(actorId, brandId, field, nextValue);
     return;
   }
 
@@ -1134,20 +1160,22 @@ export const toggleBrandPreference = async (
 
   if (!updatedSaved && !updatedFollowing) {
     const { error } = await supabase.from('saved_brands').delete().eq('id', existing.id);
-    if (error) throw error;
+    if (error && !isFallbackSaveError(error)) throw error;
   } else {
     const { error } = await supabase
       .from('saved_brands')
       .update({ is_saved: updatedSaved, is_following: updatedFollowing })
       .eq('id', existing.id);
-    if (error) throw error;
+    if (error && !isFallbackSaveError(error)) throw error;
   }
+  localMarketplace.toggleBrandPreference(actorId, brandId, field, nextValue);
 };
 
 export const fetchSavedCampaigns = async (): Promise<SavedCampaignRecord[]> => {
   const actorId = await getActorId('local-influencer-user');
+  const localRows = localMarketplace.getSavedCampaigns(actorId);
   const user = await getCurrentSessionUser();
-  if (!user) return localMarketplace.getSavedCampaigns(actorId);
+  if (!user) return localRows;
 
   const { data, error } = await supabase
     .from('saved_campaigns')
@@ -1156,17 +1184,24 @@ export const fetchSavedCampaigns = async (): Promise<SavedCampaignRecord[]> => {
     .order('created_at', { ascending: false });
 
   if (error) {
-    if (isMissingSchemaError(error)) return localMarketplace.getSavedCampaigns(actorId);
+    if (isFallbackSaveError(error)) return localRows;
     throw error;
   }
 
-  return (data || []).map((row: any) => ({
+  const dbRows: SavedCampaignRecord[] = (data || []).map((row: any) => ({
     id: row.id,
     influencer_user_id: row.influencer_user_id,
     campaign_id: row.campaign_id,
     created_at: row.created_at,
     campaign: row.campaigns ? mapCampaignRow(row.campaigns) : null,
   }));
+
+  const merged = new Map<string, SavedCampaignRecord>();
+  dbRows.forEach((r) => merged.set(r.campaign_id, r));
+  localRows.forEach((r) => {
+    if (!merged.has(r.campaign_id)) merged.set(r.campaign_id, r);
+  });
+  return Array.from(merged.values());
 };
 
 export const toggleSaveCampaign = async (campaignId: string, shouldSave: boolean): Promise<void> => {
@@ -1183,25 +1218,23 @@ export const toggleSaveCampaign = async (campaignId: string, shouldSave: boolean
       campaign_id: campaignId,
     });
     if (error) {
-      if (isMissingSchemaError(error)) {
+      if (isFallbackSaveError(error) || error.code === '23505') {
         localMarketplace.toggleSaveCampaign(actorId, campaignId, shouldSave);
         return;
       }
       throw error;
     }
+    localMarketplace.toggleSaveCampaign(actorId, campaignId, shouldSave);
   } else {
     const { error } = await supabase
       .from('saved_campaigns')
       .delete()
       .eq('influencer_user_id', user.id)
       .eq('campaign_id', campaignId);
-    if (error) {
-      if (isMissingSchemaError(error)) {
-        localMarketplace.toggleSaveCampaign(actorId, campaignId, shouldSave);
-        return;
-      }
+    if (error && !isFallbackSaveError(error)) {
       throw error;
     }
+    localMarketplace.toggleSaveCampaign(actorId, campaignId, shouldSave);
   }
 };
 

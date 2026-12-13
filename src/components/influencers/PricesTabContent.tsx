@@ -30,7 +30,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ChevronDown, X, Info, Instagram, Facebook, Youtube, Edit, Plus, Eye, EyeOff, Handshake } from 'lucide-react';
+import { ChevronDown, X, Info, Instagram, Facebook, Youtube, Edit, Plus, Eye, EyeOff, Handshake, Radio } from 'lucide-react';
+import {
+  getInfluencerLiveStreamServices,
+  getLiveStreamPriceRangeLabel,
+  saveInfluencerLiveStreamServices,
+} from '@/services/liveStreamService';
+import type { InfluencerLiveStreamServiceConfig } from '@/types/liveStream';
 
 interface PricesTabContentProps {
   influencerId?: string;
@@ -87,6 +93,14 @@ const allPlatformServices = [
     platforms: ['instagram', 'facebook', 'youtube', 'twitter'],
     tooltip: 'Influencer visits your location, creates real-time content (Reels/Stories), and publishes it to promote footfall.',
     isVisitPromote: true
+  },
+  {
+    id: 'live-stream',
+    name: 'Live Stream',
+    price: '₹2,200 – ₹8,500',
+    platforms: ['instagram', 'facebook', 'youtube'],
+    tooltip: 'Live streaming sessions (Instagram Live, YouTube Live, Facebook Live, Collaborative, Multi-Influencer, Product Promotion, or Offline / Studio Live).',
+    isLiveStream: true
   },
 ];
 
@@ -245,6 +259,55 @@ const PricesTabContent: React.FC<PricesTabContentProps> = ({
     return localStorage.getItem('influencer_collaborate_fee') || '500';
   });
 
+  // Live Streaming services configured by the influencer
+  const [liveStreamServices, setLiveStreamServices] = useState<InfluencerLiveStreamServiceConfig[]>(() =>
+    getInfluencerLiveStreamServices(influencerId)
+  );
+
+  const platformToLiveServiceKey: Record<string, string> = {
+    instagram: 'instagram_live',
+    facebook: 'facebook_live',
+    youtube: 'youtube_live',
+  };
+
+  const getLiveServiceForPlatform = (platformId: string) => {
+    const key = platformToLiveServiceKey[platformId];
+    return liveStreamServices.find((s) => s.serviceKey === key);
+  };
+
+  const livePriceRangeLabel = useMemo(() => {
+    if (selectedPlatform) {
+      const platSvc = liveStreamServices.find(
+        (s) => s.serviceKey === platformToLiveServiceKey[selectedPlatform]
+      );
+      if (platSvc && platSvc.basePrice > 0) {
+        return `₹${platSvc.basePrice.toLocaleString('en-IN')}`;
+      }
+    }
+    const platformKeys = ['instagram_live', 'facebook_live', 'youtube_live'];
+    const platformSvcs = liveStreamServices.filter(
+      (s) => platformKeys.includes(s.serviceKey) && s.isEnabled && s.basePrice > 0
+    );
+    const source = platformSvcs.length > 0 ? platformSvcs : liveStreamServices.filter((s) => s.isEnabled && s.basePrice > 0);
+    if (source.length === 0) return getLiveStreamPriceRangeLabel(influencerId);
+    const prices = source.map((s) => Number(s.basePrice) || 0).filter((p) => p > 0);
+    if (prices.length === 0) return getLiveStreamPriceRangeLabel(influencerId);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    return min === max
+      ? `₹${min.toLocaleString('en-IN')}`
+      : `₹${min.toLocaleString('en-IN')} – ₹${max.toLocaleString('en-IN')}`;
+  }, [liveStreamServices, selectedPlatform, influencerId]);
+
+  const handleUpdateLiveService = (
+    serviceKey: string,
+    updates: Partial<InfluencerLiveStreamServiceConfig>
+  ) => {
+    setLiveStreamServices((prev) =>
+      prev.map((svc) => (svc.serviceKey === serviceKey ? { ...svc, ...updates } : svc))
+    );
+  };
+
   // Platform-specific pricing state
   const [platformPricing, setPlatformPricing] = useState<Record<string, Record<string, string>>>(() => {
     const initialPricing: Record<string, Record<string, string>> = {};
@@ -338,19 +401,33 @@ const PricesTabContent: React.FC<PricesTabContentProps> = ({
     });
   };
 
-  const handleSavePrices = () => {
+  const handleSavePrices = async () => {
     if (collaborateFee) {
       localStorage.setItem('influencer_collaborate_fee', collaborateFee);
     }
+    await saveInfluencerLiveStreamServices(liveStreamServices, influencerId);
     toast({
       title: "Prices Updated",
-      description: "Your service prices and collaboration fee have been successfully updated.",
+      description: "Your service prices, Live Stream pricing, and collaboration fee have been updated.",
     });
     setIsPlatformEditOpen(false);
     setIsCustomEditOpen(false);
   };
 
   const hasVisitPromoteSelected = selectedOrderType === 'visit-promote';
+  const hasLiveStreamSelected = selectedOrderType === 'live-stream';
+
+  const handleBookLiveService = () => {
+    navigate('/orders/place', {
+      state: {
+        influencerId,
+        influencerName,
+        selectedItems: ['live-stream'],
+        isLiveStream: true,
+        selectedPlatform: selectedPlatform || 'instagram',
+      },
+    });
+  };
 
   const handleBook = () => {
     const hasOrderTypeSelected = selectedOrderType !== '';
@@ -362,6 +439,11 @@ const PricesTabContent: React.FC<PricesTabContentProps> = ({
         description: "Please select at least one service or package",
         variant: "destructive"
       });
+      return;
+    }
+
+    if (hasLiveStreamSelected) {
+      handleBookLiveService();
       return;
     }
 
@@ -486,27 +568,36 @@ const PricesTabContent: React.FC<PricesTabContentProps> = ({
                 {filteredServices.length > 0 ? (
                   <div className="space-y-3">
                     <RadioGroup value={selectedOrderType} onValueChange={handleOrderTypeChange}>
-                      {filteredServices.map((service) => (
-                        <div key={service.id} className="flex items-center justify-between py-2 border-b border-gray-100">
-                          <div className="flex items-center gap-3">
-                            <RadioGroupItem value={service.id} id={service.id} />
-                            <div className="flex items-center gap-2">
-                              <label htmlFor={service.id} className="text-sm font-medium cursor-pointer">
-                                {service.name}
-                              </label>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Info className="h-4 w-4 text-muted-foreground cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent className="max-w-xs">
-                                  <p className="text-sm">{service.tooltip}</p>
-                                </TooltipContent>
-                              </Tooltip>
+                      {filteredServices.map((service) => {
+                        const displayPrice =
+                          service.id === 'live-stream' ? livePriceRangeLabel : service.price;
+                        return (
+                          <div key={service.id} className="border-b border-gray-100 dark:border-border">
+                            <div className="flex items-center justify-between py-2.5">
+                              <div className="flex items-center gap-3">
+                                <RadioGroupItem value={service.id} id={service.id} />
+                                <div className="flex items-center gap-2">
+                                  <label htmlFor={service.id} className="text-sm font-medium cursor-pointer flex items-center gap-1.5">
+                                    {service.id === 'live-stream' && <Radio className="h-3.5 w-3.5 text-rose-500" />}
+                                    {service.name}
+                                  </label>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <p className="text-sm">{service.tooltip}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </div>
+                              </div>
+                              <span className="text-sm font-semibold text-primary">
+                                {arePlatformPricesHidden ? '******' : displayPrice}
+                              </span>
                             </div>
                           </div>
-                          <span className="text-sm font-semibold text-primary">{arePlatformPricesHidden ? '******' : service.price}</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </RadioGroup>
 
                     <div className="pt-3 border-t flex items-center justify-between">
@@ -558,20 +649,84 @@ const PricesTabContent: React.FC<PricesTabContentProps> = ({
                               </div>
                             </div>
                           </td>
-                          {availablePlatforms.map((platform) => (
-                            <td key={platform.id} className="p-4 text-center">
-                              {service.platforms.includes(platform.id) ? (
-                                <Input
-                                  value={arePlatformPricesHidden ? '******' : (platformPricing[service.id]?.[platform.id] || '')}
-                                  onChange={(e) => handlePlatformPriceUpdate(service.id, platform.id, e.target.value)}
-                                  className="w-24 text-center"
-                                  placeholder="₹499"
-                                />
-                              ) : (
-                                <span className="text-muted-foreground text-sm">-</span>
-                              )}
-                            </td>
-                          ))}
+                          {availablePlatforms.map((platform) => {
+                            if (service.id === 'live-stream') {
+                              const liveSvc = getLiveServiceForPlatform(platform.id);
+                              if (!service.platforms.includes(platform.id) || !liveSvc) {
+                                return (
+                                  <td key={platform.id} className="p-4 text-center align-middle">
+                                    <span className="text-muted-foreground text-sm">-</span>
+                                  </td>
+                                );
+                              }
+                              return (
+                                <td key={platform.id} className="p-3 align-top">
+                                  <div className="space-y-1.5 min-w-[110px]">
+                                    <div>
+                                      <span className="text-[10px] text-muted-foreground block text-left">Price (₹)</span>
+                                      <Input
+                                        type="number"
+                                        min={0}
+                                        value={arePlatformPricesHidden ? '' : liveSvc.basePrice}
+                                        onChange={(e) =>
+                                          handleUpdateLiveService(liveSvc.serviceKey, {
+                                            basePrice: Number(e.target.value) || 0,
+                                          })
+                                        }
+                                        className="h-8 text-xs text-center"
+                                        placeholder="2500"
+                                      />
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] text-muted-foreground block text-left">Duration (min)</span>
+                                      <Input
+                                        type="number"
+                                        min={10}
+                                        value={liveSvc.sessionDurationMinutes}
+                                        onChange={(e) =>
+                                          handleUpdateLiveService(liveSvc.serviceKey, {
+                                            sessionDurationMinutes: Math.max(10, Number(e.target.value) || 30),
+                                          })
+                                        }
+                                        className="h-8 text-xs text-center"
+                                        placeholder="30"
+                                      />
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] text-muted-foreground block text-left">Extra (₹/15m)</span>
+                                      <Input
+                                        type="number"
+                                        min={0}
+                                        value={liveSvc.extraDurationCharge}
+                                        onChange={(e) =>
+                                          handleUpdateLiveService(liveSvc.serviceKey, {
+                                            extraDurationCharge: Number(e.target.value) || 0,
+                                          })
+                                        }
+                                        className="h-8 text-xs text-center"
+                                        placeholder="750"
+                                      />
+                                    </div>
+                                  </div>
+                                </td>
+                              );
+                            }
+
+                            return (
+                              <td key={platform.id} className="p-4 text-center">
+                                {service.platforms.includes(platform.id) ? (
+                                  <Input
+                                    value={arePlatformPricesHidden ? '******' : (platformPricing[service.id]?.[platform.id] || '')}
+                                    onChange={(e) => handlePlatformPriceUpdate(service.id, platform.id, e.target.value)}
+                                    className="w-24 text-center"
+                                    placeholder="₹499"
+                                  />
+                                ) : (
+                                  <span className="text-muted-foreground text-sm">-</span>
+                                )}
+                              </td>
+                            );
+                          })}
                         </tr>
                       ))}
                     </tbody>
@@ -803,7 +958,11 @@ const PricesTabContent: React.FC<PricesTabContentProps> = ({
             onClick={handleBook}
             className="px-12"
           >
-            {hasVisitPromoteSelected ? 'Send for Review' : 'Book'}
+            {hasVisitPromoteSelected
+              ? 'Send for Review'
+              : hasLiveStreamSelected
+                ? 'Continue to Live Stream Order'
+                : 'Book'}
           </Button>
         </div>
       </div>

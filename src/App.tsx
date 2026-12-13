@@ -69,6 +69,12 @@ import BusinessCampaignDetailPage from "./pages/business/campaigns/detail";
 import CampaignApplicationsPage from "./pages/business/campaigns/applications";
 import AdminMarketplaceApprovalsPage from "./pages/dashboard/admin/marketplace-approvals";
 import InfluencerAnalyticsPage from "./pages/analytics/influencer";
+import SmmBusinessRequestsPage from "./pages/services/social-media-management";
+import SmmRequestFormPage from "./pages/services/social-media-management/request";
+import SmmClientWorkspacePage from "./pages/services/social-media-management/workspace";
+import AdminSmmRequestsPage from "./pages/dashboard/admin/smm-requests";
+import WebsiteTrackingPage from "./pages/business/website-tracking";
+import WebsiteTrackingInstallWizardPage from "./pages/business/website-tracking/install";
 
 function App() {
   const queryClient = new QueryClient({
@@ -121,9 +127,15 @@ function App() {
                 <Route path="/business/campaigns/:id" element={<BusinessCampaignDetailPage />} />
                 <Route path="/business/campaigns/:id/edit" element={<CreateEditCampaignPage />} />
                 <Route path="/business/campaigns/:id/applications" element={<CampaignApplicationsPage />} />
+                <Route path="/business/website-tracking" element={<WebsiteTrackingPage />} />
+                <Route path="/business/website-tracking/install/:integrationType" element={<WebsiteTrackingInstallWizardPage />} />
+                <Route path="/business/integrations" element={<Navigate to="/business/website-tracking" replace />} />
                 <Route path="/chats" element={<ChatsPage />} />
                 <Route path="/reach" element={<ReachPage />} />
                 <Route path="/services" element={<ServicesPage />} />
+                <Route path="/services/social-media-management" element={<SmmBusinessRequestsPage />} />
+                <Route path="/services/social-media-management/request" element={<SmmRequestFormPage />} />
+                <Route path="/services/social-media-management/workspace/:workspaceId" element={<SmmClientWorkspacePage />} />
                 <Route path="/orders" element={<OrdersPage />} />
                 <Route path="/business/orders" element={<BusinessOrdersPage />} />
                 <Route path="/buisness/orders" element={<Navigate to="/business/orders" replace />} />
@@ -152,6 +164,7 @@ function App() {
                 <Route path="/dashboard/admin/marketplace-approvals" element={<AdminMarketplaceApprovalsPage />} />
                 <Route path="/dashboard/admin/influencers" element={<InfluencersManagementPage />} />
                 <Route path="/dashboard/admin/marketing" element={<MarketingDashboard />} />
+                <Route path="/dashboard/admin/smm-requests" element={<AdminSmmRequestsPage />} />
                 <Route path="/dashboard/admin/wallet-settings" element={<AdminWalletSettingsPage />} />
                 <Route path="/dashboard/admin/wallet-transactions" element={<AdminWalletTransactionsPage />} />
                 <Route path="/dashboard/admin/service-orders" element={<ServiceOrdersPage />} />
